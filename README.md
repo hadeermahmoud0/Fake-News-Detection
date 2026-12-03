@@ -1,299 +1,328 @@
-# Fake News Detection --- Dataset Documentation
+
+# Fake News Detection
 
 ## 1. Project Overview
 
-This repository contains the prepared datasets for three fake-news
-detection approaches:
+This project aims to detect fake news using machine learning and deep learning techniques based on the Fakeddit dataset.
 
-1.  **Text-only model**
-2.  **Image-only model**
-3.  **Multimodal (text + image) model**
+The project explores three different approaches for fake news detection:
 
-The original Fakeddit train, validation, and test splits were preserved.
-Each dataset was filtered according to the input requirements of its
-model. The CSV files contain dataset records and image URLs; they do
-**not** contain downloaded image files.
+1. **Text-Only Model:** Uses news titles and textual information to classify news as fake or real.
+2. **Image-Only Model:** Uses images associated with news posts to classify news as fake or real.
+3. **Multimodal Model:** Combines textual and visual information to improve fake news detection.
+
+The dataset was preprocessed and organized into separate files for each approach while preserving the original Train, Validation, and Test splits.
+
+---
 
 ## 2. Repository Structure
 
-The recommended structure is:
+The repository is organized as follows:
 
-``` text
-deep-learning-project/
+```text
+Fake-News-Detection/
 │
-├── Text_Only/
-│   ├── train_text.csv
-│   ├── validation_text.csv
-│   └── test_text.csv
+├── Text_Only_Data/
+│   ├── train_text_only.csv
+│   ├── validation_text_only.csv
+│   └── test_text_only.csv
 │
-├── Image_Only/
+├── Image_Only_Data/
 │   ├── train_image.csv
 │   ├── validation_image.csv
 │   └── test_image.csv
 │
-├── Mixed/
+├── Mixed_Data/
 │   ├── train_mixed.csv
 │   ├── validation_mixed.csv
 │   └── test_mixed.csv
 │
 ├── image_url_validation_cache.csv
-│
 ├── Fake_News_Data_Preprocessing_Final.ipynb
-|
 └── README.md
 ```
 
-Keep one copy of `image_url_validation_cache.csv` in the project root.
-It is a preprocessing/validation record, not a model input file. If the
-team has already placed a copy inside more than one folder, one central
-copy is sufficient.
+---
 
-## 3. The Nine Dataset Files
+## 3. Dataset Description
 
-### A. Text-only datasets
+The project uses the Fakeddit dataset, which was divided into three original splits:
 
-  -------------------------------------------------------------------------------
-  File                    Split                             Rows Columns
-  ----------------------- ---------------- --------------------- ----------------
-  `train_text.csv`        Training                       804,378 `id`, `title`,
-                                                                 `2_way_label`
+| Split | Original Number of Rows |
+|---|---:|
+| Train | 878,218 |
+| Validation | 92,444 |
+| Test | 92,444 |
+| **Total** | **1,063,106** |
 
-  `validation_text.csv`   Validation                      84,721 `id`, `title`,
-                                                                 `2_way_label`
+The original splits were preserved during preprocessing to avoid data leakage.
 
-  `test_text.csv`         Testing                         84,654 `id`, `title`,
-                                                                 `2_way_label`
-  -------------------------------------------------------------------------------
+Three dataset versions were prepared:
 
-**Purpose:** These files are used by the Text Model to train, validate,
-and test a model using the news/post title only.
+### 3.1 Text-Only Dataset
 
--   `id`: Unique record identifier.
--   `title`: Text input to the model.
--   `2_way_label`: Ground-truth target label.
+Contains posts with valid textual information.
 
-### B. Image-only datasets
+**Columns:**
+- `id`: Original post ID from the Fakeddit dataset.
+- `title`: News post title.
+- `2_way_label`: Binary classification label.
 
-  --------------------------------------------------------------------------------
-  File                     Split                             Rows Columns
-  ------------------------ ---------------- --------------------- ----------------
-  `train_image.csv`        Training                       604,480 `id`,
-                                                                  `image_url`,
-                                                                  `2_way_label`
+| File | Number of Rows |
+|---|---:|
+| train_text_only.csv | 804,378 |
+| validation_text_only.csv | 84,721 |
+| test_text_only.csv | 84,654 |
 
-  `validation_image.csv`   Validation                      63,624 `id`,
-                                                                  `image_url`,
-                                                                  `2_way_label`
+### 3.2 Image-Only Dataset
 
-  `test_image.csv`         Testing                         63,606 `id`,
-                                                                  `image_url`,
-                                                                  `2_way_label`
-  --------------------------------------------------------------------------------
+Contains posts with image URLs that passed the image URL validation process.
 
-**Purpose:** These files are used by the Image Model. They contain URLs
-that passed the image URL validation process.
+**Columns:**
+- `id`: Original post ID from the Fakeddit dataset.
+- `image_url`: URL of the associated image.
+- `2_way_label`: Binary classification label.
 
--   `id`: Unique record identifier.
--   `image_url`: URL of the image associated with the record.
--   `2_way_label`: Ground-truth target label.
+| File | Number of Rows |
+|---|---:|
+| train_image.csv | 604,480 |
+| validation_image.csv | 63,624 |
+| test_image.csv | 63,606 |
 
-**Important:** `image_url` is a web URL, not a local image path. The
-Image Model member is responsible for downloading the images, checking
-that the downloaded files can be opened, preprocessing/resizing them,
-and preparing the image inputs for the model. The CSV files themselves
-do not contain image tensors or downloaded images.
+**Note:** The CSV files contain image URLs, not downloaded image files. Images must be downloaded and prepared by the Image-Only Model pipeline.
 
-### C. Mixed (text + image) datasets
+### 3.3 Mixed Dataset
 
-  --------------------------------------------------------------------------------
-  File                     Split                             Rows Columns
-  ------------------------ ---------------- --------------------- ----------------
-  `train_mixed.csv`        Training                       534,209 `id`, `title`,
-                                                                  `image_url`,
-                                                                  `2_way_label`
+Contains posts with both valid textual information and valid image URLs.
 
-  `validation_mixed.csv`   Validation                      56,267 `id`, `title`,
-                                                                  `image_url`,
-                                                                  `2_way_label`
+**Columns:**
+- `id`: Original post ID from the Fakeddit dataset.
+- `title`: News post title.
+- `image_url`: URL of the associated image.
+- `2_way_label`: Binary classification label.
 
-  `test_mixed.csv`         Testing                         56,190 `id`, `title`,
-                                                                  `image_url`,
-                                                                  `2_way_label`
-  --------------------------------------------------------------------------------
+| File | Number of Rows |
+|---|---:|
+| train_mixed.csv | 534,209 |
+| validation_mixed.csv | 56,267 |
+| test_mixed.csv | 56,190 |
 
-**Purpose:** These files are used by the Multimodal Model, which
-combines the text title and its corresponding image.
+**Note:** The Mixed dataset provides the text and image URL in the same record. The multimodal model is responsible for processing both modalities and combining their representations.
 
--   `id`: Unique record identifier.
--   `title`: Text input.
--   `image_url`: URL of the corresponding image.
--   `2_way_label`: Ground-truth target label.
+---
 
-**Important:** The Multimodal Model member must download and prepare the
-images from `image_url`, just as required for the Image Model. The model
-then combines the text and image inputs. The CSV is a data manifest; it
-does not contain the downloaded images or the fused model
-representation.
+## 4. Image URL Validation
 
-## 4. Image URL Validation Cache
+An image URL validation process was performed to identify URLs that point to accessible and readable images.
 
-`image_url_validation_cache.csv` contains the results of checking unique
-image URLs before creating the Image-only and Mixed datasets.
+The validation results were stored in:
 
-It has two columns:
+`image_url_validation_cache.csv`
 
-  -----------------------------------------------------------------------
-  Column                              Meaning
-  ----------------------------------- -----------------------------------
-  `image_url`                         The checked image URL
+This cache contains two columns:
 
-  `is_valid_image`                    Whether the URL returned content
-                                      that could be read as an image
-                                      during validation
-  -----------------------------------------------------------------------
+- `image_url`: The image URL.
+- `is_valid_image`: Indicates whether the URL passed the image validation process.
 
-Validation summary:
+### Validation Summary
 
--   Non-empty image URL rows in the source splits: **771,698**
--   Unique URLs checked: **750,467**
--   URLs marked valid: **716,060**
--   URLs marked invalid/unreadable: **34,407**
+| Description | Count |
+|---|---:|
+| Total non-empty image URL rows across original splits | 771,698 |
+| Unique image URLs checked | 750,467 |
+| Unique valid image URLs | 716,060 |
+| Unique invalid or unreadable image URLs | 34,407 |
 
-The cache avoids repeating the URL validation process and documents
-which URLs passed the preprocessing check. It is **not** a training
-dataset and should not be passed to a model as input.
+The cache was created to avoid repeating the URL validation process.
 
-A URL marked valid during preprocessing may still fail later when
-downloaded (for example, if the remote host removes the image or blocks
-a later request). The model member should handle download failures and
-record which IDs were successfully downloaded.
+**Important Notes:**
+- The cache is used during preprocessing and is not a model input.
+- A URL that passed validation during preprocessing may become unavailable later.
+- Model pipelines should handle download failures and keep track of successfully downloaded images using their original IDs.
 
-## 5. Which Files Does Each Model Use?
+---
 
-  ---------------------------------------------------------------------------------
-  Team role         Training data       Validation data          Test data
-  ----------------- ------------------- ------------------------ ------------------
-  Text Model        `train_text.csv`    `validation_text.csv`    `test_text.csv`
+## 5. Data Preprocessing
 
-  Image Model       `train_image.csv`   `validation_image.csv`   `test_image.csv`
+The preprocessing process included the following steps:
 
-  Multimodal Model  `train_mixed.csv`   `validation_mixed.csv`   `test_mixed.csv`
-  ---------------------------------------------------------------------------------
+1. Loading the original Train, Validation, and Test files.
+2. Inspecting the dataset structure and columns.
+3. Checking missing and empty textual values.
+4. Checking image URLs and validating whether they point to readable images.
+5. Creating the Text-Only dataset.
+6. Creating the Image-Only dataset.
+7. Creating the Mixed dataset.
+8. Checking the final datasets for missing or empty required values.
+9. Saving the prepared datasets as separate CSV files.
 
-Each model should use only the relevant dataset type. Do not use the
-cache CSV as model input.
+The original `id` values were preserved throughout the preprocessing process.
 
-## 6. Sampling and Consistent Record IDs
+These IDs are important for matching the same posts across the three dataset versions and for comparing model predictions later.
 
-If the team decides to train on a smaller sample rather than the full
-datasets, use the following shared procedure:
+---
 
-1.  The Text Model member selects the required sample from the Text-only
-    data.
-2.  Sampling should be performed separately within the train,
-    validation, and test splits. Use stratified sampling based on
-    `2_way_label` where possible, and record the chosen `random_state`.
-3.  The Text Model member shares the selected IDs for each split with
-    the Image Model and Multimodal Model members.
-4.  The Image Model member filters the corresponding Image-only split
-    using those selected IDs. They must not independently select a
-    different sample.
-5.  The Multimodal Model member filters the corresponding Mixed split
-    using the same selected IDs.
-6.  Since some selected text records do not have a validated image, the
-    Image-only and Mixed subsets may contain fewer records. Keep track
-    of the IDs that remain available after image download and
-    verification.
+## 6. Label Mapping
 
-This workflow keeps the selection process coordinated and makes the
-model comparison more meaningful.
+The target column used for binary classification is:
 
-## 7. What the Evaluation Member Should Receive
+`2_way_label`
 
-The Evaluation Member should receive **prediction outputs from all three
-trained models**, not just the original dataset CSV files.
+The label mapping is:
 
-Each model member should export predictions for the same common test
-records, where possible. The recommended output format is one CSV per
-model:
+| Label | Meaning |
+|---|---|
+| 0 | Fake News |
+| 1 | Real (True) News |
 
-``` text
-evaluation/
-├── text_model_predictions.csv
-├── image_model_predictions.csv
-└── multimodal_model_predictions.csv
+This mapping was verified by comparing `2_way_label` with `3_way_label` across the Train, Validation, and Test splits.
+
+The original label values were preserved during preprocessing.
+
+All three model approaches must use the same label mapping.
+
+---
+
+## 7. Model Dataset Assignment
+
+Each model uses a specific dataset version:
+
+| Model | Dataset Folder | Input |
+|---|---|---|
+| Text-Only Model | `Text_Only_Data/` | News titles |
+| Image-Only Model | `Image_Only_Data/` | Images obtained from image URLs |
+| Multimodal Model | `Mixed_Data/` | News titles and images |
+
+Each model is responsible for its own model-specific preprocessing, such as tokenization, image resizing, normalization, and feature extraction.
+
+The prepared CSV files serve as the input data manifests for the model pipelines.
+
+---
+
+## 8. Sampling Strategy and Data Coordination
+
+To ensure fair comparison between the three model approaches, a shared sampling strategy should be followed.
+
+### Step 1: Select Samples from Text-Only Data
+
+The Text-Only Model member selects the required sample size from the Text-Only datasets.
+
+The sampling process should:
+
+- Be performed separately for Train, Validation, and Test.
+- Use stratified sampling based on `2_way_label` whenever possible.
+- Use a fixed `random_state` to make the sampling reproducible.
+- Preserve the selected original `id` values.
+
+### Step 2: Share Selected IDs
+
+After sampling, the Text-Only Model member shares the selected IDs for each split with the Image-Only and Multimodal Model members.
+
+### Step 3: Filter Image-Only and Mixed Data
+
+The other model members use the shared IDs to filter their respective datasets.
+
+- The Image-Only Model filters `Image_Only_Data/` using the selected IDs.
+- The Multimodal Model filters `Mixed_Data/` using the same selected IDs.
+
+They should not independently select random samples.
+
+### Step 4: Handle Missing Images
+
+Not every post in the Text-Only dataset has a valid image.
+
+Therefore, the Image-Only and Mixed subsets may contain fewer samples than the original Text-Only sample.
+
+Model members should track the IDs of images that were successfully downloaded and processed.
+
+### Important
+
+- Never combine Train, Validation, and Test data during sampling.
+- Do not move samples between splits.
+- Do not independently sample different IDs for each model.
+- Keep the original IDs throughout the entire workflow.
+
+---
+
+## 9. Model Evaluation and Prediction Handoff
+
+After training and testing, each model member must provide prediction results to the Evaluation member.
+
+The expected prediction files are:
+
+```text
+text_model_predictions.csv
+image_model_predictions.csv
+multimodal_model_predictions.csv
 ```
 
-Each prediction CSV should contain at least:
+Each prediction file should contain at least:
 
-  Column     Meaning
-  ---------- ---------------------------------------------------
-  `id`       Record ID used to match predictions across models
-  `y_true`   Ground-truth label from `2_way_label`
-  `y_pred`   Label predicted by the model
+| Column | Description |
+|---|---|
+| `id` | Original post ID |
+| `y_true` | Actual label |
+| `y_pred` | Predicted label |
 
-If available, also include class probabilities or confidence scores, for
-example `probability_class_0` and `probability_class_1`. These are
-useful for ROC-AUC, threshold analysis, and other probability-based
-evaluation metrics.
+If possible, each model should also provide class probabilities, for example:
 
-### Required handoff from each model member
+- `probability_class_0`
+- `probability_class_1`
 
--   **Text Model member:** `text_model_predictions.csv`
--   **Image Model member:** `image_model_predictions.csv`
--   **Multimodal Model member:** `multimodal_model_predictions.csv`
+### Fair Model Comparison
 
-The Evaluation Member should:
+For a fair comparison:
 
-1.  Match the three prediction files using `id`.
-2.  Verify that `y_true` agrees for matching IDs.
-3.  Build the common test-ID set available in all three prediction
-    files.
-4.  Compare the models on that same common set using the same
-    ground-truth labels.
-5.  Report metrics such as Accuracy, Precision, Recall, F1-score, and
-    (when probabilities are provided) ROC-AUC. A confusion matrix can
-    also be reported for each model.
+1. Match predictions using the original `id`.
+2. Verify that the actual labels (`y_true`) agree across models.
+3. Identify the common Test IDs available for all three models.
+4. Compare model performance using the same Test IDs whenever possible.
 
-**Fair-comparison rule:** Do not compare metrics calculated on different
-test records as if they came from the same test set. If the three models
-cannot all produce predictions for the same records, report the size of
-each evaluated set and make the limitation explicit.
+If some models cannot provide predictions for all common IDs because of image download or processing failures, the Evaluation member should report the actual number of evaluated samples and clearly state the limitation.
 
-## 8. Label Note
+### Evaluation Metrics
 
-The target column is named `2_way_label`. Keep its original values
-unchanged throughout preprocessing, training, and evaluation. Do not
-assume which numeric value represents fake or real news unless the
-project team verifies the mapping from the dataset's official
-documentation.
+The following metrics can be used to evaluate and compare the models:
 
-## 9. GitHub and Dataset Hosting Notes
+- Accuracy
+- Precision
+- Recall
+- F1-Score
+- ROC-AUC (when class probabilities are available)
+- Confusion Matrix
 
-Before uploading:
+The final comparison should be based on the same evaluation samples whenever possible.
 
--   Check the size of each CSV file.
--   Do not upload downloaded image collections or other large generated
-    files unless the repository is intended to store them.
--   GitHub blocks regular files larger than **100 MB**. For large
-    datasets, use Git LFS or host the CSV files on an approved shared
-    storage service and add download instructions/links to this README.
--   Do not commit passwords, API keys, access tokens, or private
-    information.
--   If the dataset license or source terms require attribution or
-    restrict redistribution, follow those terms before making the files
-    public.
+---
 
-The README should be kept in the repository root so team members see the
-instructions when they open the project.
+## 10. Important Notes
 
-## Label Mapping
+- The original Train, Validation, and Test splits must remain separate.
+- The original Fakeddit post IDs must not be changed.
+- All models must use the same binary label mapping.
+- Image URLs are not equivalent to locally downloaded image files.
+- Image download and preprocessing are handled by the corresponding model pipelines.
+- The image URL validation cache is provided to support preprocessing and should not be treated as model input.
+- Shared sampling IDs should be used to maintain consistency across the three model approaches.
 
-The target column is `2_way_label`.
+---
 
-- `0`: Fake News
-- `1`: Real (True) News
+## 11. Preprocessing Notebook
 
-This mapping was verified by comparing
-`2_way_label` with `3_way_label` across
-the Train, Validation, and Test splits.
+The preprocessing notebook is included in this repository:
+
+`Fake_News_Data_Preprocessing_Final.ipynb`
+
+It documents the dataset preparation and preprocessing workflow used to generate the nine CSV files and the image URL validation cache.
+
+---
+
+## 12. Project Goal
+
+The main goal is to compare the performance of three approaches for fake news detection:
+
+- Text-based classification.
+- Image-based classification.
+- Multimodal classification using both text and images.
+
+By evaluating these approaches on consistent data splits and shared test samples, the project aims to investigate the contribution of textual and visual information to fake news detection.
