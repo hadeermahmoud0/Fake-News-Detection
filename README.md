@@ -1,328 +1,327 @@
-
-# Fake News Detection
+# Fake News Detection Using Multimodal Deep Learning
 
 ## 1. Project Overview
 
-This project aims to detect fake news using machine learning and deep learning techniques based on the Fakeddit dataset.
+This project aims to detect fake news using deep learning techniques by analyzing the information associated with each news item.
 
-The project explores three different approaches for fake news detection:
+The project explores three approaches:
 
-1. **Text-Only Model:** Uses news titles and textual information to classify news as fake or real.
-2. **Image-Only Model:** Uses images associated with news posts to classify news as fake or real.
-3. **Multimodal Model:** Combines textual and visual information to improve fake news detection.
+1. **Text-Only Model**
+2. **Image-Only Model**
+3. **Multimodal Model (Text + Image)**
 
-The dataset was preprocessed and organized into separate files for each approach while preserving the original Train, Validation, and Test splits.
+The original Fakeddit training, validation, and testing splits were preserved. Separate datasets were prepared according to the input requirements of each approach. The project also investigates whether combining textual and visual information can improve fake news classification.
 
----
+The project uses the binary target column `2_way_label`:
 
-## 2. Repository Structure
+- `0`: Fake News
+- `1`: Real (True) News
 
-The repository is organized as follows:
+## 2. Project Objectives
+
+The main objectives of this project are:
+
+- Develop deep learning models for fake news detection.
+- Analyze news text to identify patterns associated with fake and real news.
+- Analyze news images as a visual source of information.
+- Combine textual and visual features using a multimodal approach.
+- Compare the performance of Text-Only, Image-Only, and Multimodal models.
+- Evaluate classification performance using Accuracy, Precision, Recall, and F1-Score.
+
+## 3. Dataset Description (Fakeddit)
+
+The project uses the **Fakeddit dataset**, a dataset designed for fake news detection research.
+
+The prepared data is organized into three dataset types: Text-Only, Image-Only, and Mixed (Text + Image). Each type is divided into training, validation, and testing splits.
+
+### 3.1 Text-Only Datasets
+
+| File | Split | Number of Records | Columns |
+|---|---|---:|---|
+| `train_text.csv` | Training | 804,378 | `id`, `title`, `2_way_label` |
+| `validation_text.csv` | Validation | 84,721 | `id`, `title`, `2_way_label` |
+| `test_text.csv` | Testing | 84,654 | `id`, `title`, `2_way_label` |
+
+**Purpose:** These files contain the news/post title and its corresponding label. They are used as the input data for the Text-Only model.
+
+- `id`: Unique record identifier.
+- `title`: Text input used for classification.
+- `2_way_label`: Ground-truth target label.
+
+### 3.2 Image-Only Datasets
+
+| File | Split | Number of Records | Columns |
+|---|---|---:|---|
+| `train_image.csv` | Training | 604,480 | `id`, `image_url`, `2_way_label` |
+| `validation_image.csv` | Validation | 63,624 | `id`, `image_url`, `2_way_label` |
+| `test_image.csv` | Testing | 63,606 | `id`, `image_url`, `2_way_label` |
+
+**Purpose:** These files are used by the Image-Only model. They contain image URLs that passed the image URL validation process.
+
+- `id`: Unique record identifier.
+- `image_url`: URL of the image associated with the record.
+- `2_way_label`: Ground-truth target label.
+
+**Note:** `image_url` is a web URL, not a local image path. The CSV files do not contain downloaded image files or image tensors. Images must be downloaded and prepared by the image-model implementation.
+
+### 3.3 Mixed (Text + Image) Datasets
+
+| File | Split | Number of Records | Columns |
+|---|---|---:|---|
+| `train_mixed.csv` | Training | 534,209 | `id`, `title`, `image_url`, `2_way_label` |
+| `validation_mixed.csv` | Validation | 56,267 | `id`, `title`, `image_url`, `2_way_label` |
+| `test_mixed.csv` | Testing | 56,190 | `id`, `title`, `image_url`, `2_way_label` |
+
+**Purpose:** These files contain both the news title and its corresponding image URL. They are intended for the Multimodal model, which combines textual and visual information.
+
+- `id`: Unique record identifier.
+- `title`: Text input.
+- `image_url`: URL of the corresponding image.
+- `2_way_label`: Ground-truth target label.
+
+**Note:** These CSV files are data manifests. They do not contain downloaded images or fused model representations.
+
+### 3.4 Label Mapping
+
+The target column is named `2_way_label`.
+
+| Label | Meaning |
+|---:|---|
+| `0` | Fake News |
+| `1` | Real (True) News |
+
+This mapping was verified by comparing `2_way_label` with `3_way_label` across the Train, Validation, and Test splits. The original label values should remain consistent throughout preprocessing, training, and evaluation.
+
+## 4. Data Preprocessing
+
+### 4.1 Dataset Preparation
+
+The original Fakeddit train, validation, and test splits were preserved. Each dataset was filtered according to the input requirements of its corresponding approach:
+
+- **Text-Only:** Records containing the news `id`, `title`, and `2_way_label`.
+- **Image-Only:** Records containing the news `id`, `image_url`, and `2_way_label`, after image URL validation.
+- **Mixed:** Records containing the news `id`, `title`, `image_url`, and `2_way_label`, after image URL validation.
+
+The `id` column was retained to preserve the identity of each news record across the prepared datasets.
+
+### 4.2 Image URL Validation
+
+Before preparing the Image-Only and Mixed datasets, image URLs were checked to identify URLs that returned content readable as an image.
+
+The validation results were saved in `image_url_validation_cache.csv`.
+
+The cache contains two columns:
+
+| Column | Description |
+|---|---|
+| `image_url` | The image URL that was checked. |
+| `is_valid_image` | Indicates whether the URL returned content that could be read as an image during validation. |
+
+**Image URL validation summary:**
+
+| Description | Count |
+|---|---:|
+| Non-empty image URL rows in the source splits | 771,698 |
+| Unique URLs checked | 750,467 |
+| URLs marked valid | 716,060 |
+| URLs marked invalid/unreadable | 34,407 |
+
+The cache avoids repeating the URL validation process and records which URLs passed the preprocessing check. It is not a training dataset and should not be used as model input.
+
+A URL marked valid during preprocessing may still fail during a later download. For example, the remote host may remove the image or block a later request. Therefore, successful downloads should be checked separately.
+
+### 4.3 Text-Only Data Preprocessing
+
+The Text-Only dataset was prepared for the LSTM model. The preprocessing process converts the news titles from text into numerical sequences that can be processed by the neural network.
+
+#### 4.3.1 Loading the Dataset
+
+The training, validation, and testing CSV files were loaded into Pandas DataFrames.
+
+The files used were:
+
+- `train_text_only.csv`
+- `validation_text_only.csv`
+- `test_text_only.csv`
+
+#### 4.3.2 Selecting the Required Columns
+
+The following columns were used:
+
+| Column | Purpose |
+|---|---|
+| `id` | Preserves the unique identifier of each news record. |
+| `title` | Provides the text input to the model. |
+| `2_way_label` | Provides the target class. |
+
+#### 4.3.3 Tokenization
+
+A Keras Tokenizer was used to convert words into numerical tokens.
+
+Tokenizer settings:
+
+| Parameter | Value |
+|---|---|
+| Maximum vocabulary size | `50,000` |
+| Out-of-vocabulary token | `<OOV>` |
+
+Words outside the configured vocabulary are represented using the out-of-vocabulary token.
+
+#### 4.3.4 Sequence Padding
+
+News titles have different lengths. Padding was applied to make all sequences the same length.
+
+| Parameter | Value |
+|---|---|
+| Maximum sequence length | `19` |
+| Padding | `post` |
+| Truncating | `post` |
+
+The maximum sequence length of 19 was selected based on the 95th percentile of the text sequence lengths. Post-padding adds zeros at the end of shorter sequences, while post-truncating removes tokens from the end of sequences that exceed the maximum length.
+
+#### 4.3.5 Final Preprocessed Text Data
+
+After tokenization and padding, the resulting input arrays had the following shapes:
+
+| Dataset Split | Number of Records | Padded Input Shape |
+|---|---:|---|
+| Training | 804,378 | `(804378, 19)` |
+| Validation | 84,721 | `(84721, 19)` |
+| Testing | 84,654 | `(84654, 19)` |
+
+The record IDs and labels were retained separately to support evaluation and record matching.
+
+## 5. Text-Only Model: LSTM
+
+The Text-Only approach uses a Long Short-Term Memory (LSTM) neural network to learn patterns and relationships in news titles and classify them as fake or real.
+
+### 5.1 Model Architecture
+
+The model consists of the following layers:
+
+1. **Input Layer:** Receives the padded token sequences of length 19.
+2. **Embedding Layer:** Converts token IDs into dense vector representations.
+3. **SpatialDropout1D:** Applies dropout to embedding features to help reduce overfitting.
+4. **LSTM Layer:** Learns sequential information from the text.
+5. **Dropout Layer:** Adds regularization after the LSTM layer.
+6. **Dense Feature Layer:** Produces a 128-dimensional text feature representation.
+7. **Output Layer:** Uses Softmax to predict the two classes.
+
+### 5.2 Model Configuration
+
+| Parameter | Value |
+|---|---:|
+| Maximum vocabulary size | 50,000 |
+| Maximum sequence length | 19 |
+| Embedding dimension | 128 |
+| LSTM units | 128 |
+| Text feature dimension | 128 |
+| Spatial Dropout | 0.2 |
+| Dropout | 0.3 |
+| Optimizer | Adam |
+| Learning rate | 0.001 |
+| Loss function | Sparse Categorical Crossentropy |
+| Output activation | Softmax |
+| Number of classes | 2 |
+
+### 5.3 Model Training
+
+The model was trained using the training dataset, while the validation dataset was used to monitor performance during training.
+
+Early Stopping was applied to help prevent overfitting. The training process ran for three epochs, and the best weights from the first epoch were restored based on validation performance.
+
+Training history:
+
+| Epoch | Training Accuracy | Training Loss | Validation Accuracy | Validation Loss |
+|---:|---:|---:|---:|---:|
+| 1 | 86.71% | 0.3112 | 88.26% | 0.27823 |
+| 2 | 89.62% | 0.2496 | 88.43% | 0.2817 |
+| 3 | 92.03% | 0.1967 | 88.15% | 0.3108 |
+
+The best checkpoint was restored from Epoch 1.
+
+### 5.4 Text-Only Model Evaluation
+
+The trained model was evaluated on the test dataset containing 84,654 records.
+
+| Metric | Result |
+|---|---:|
+| Test Loss | 0.2800 |
+| Accuracy | 88.21% |
+| Precision | 89.03% |
+| Recall | 87.16% |
+| F1-Score | 88.09% |
+
+The classification report showed the following class-wise performance:
+
+| Class | Precision | Recall | F1-Score | Support |
+|---|---:|---:|---:|---:|
+| Fake News | 0.87 | 0.89 | 0.88 | 42,310 |
+| Real News | 0.89 | 0.87 | 0.88 | 42,344 |
+| **Macro Average** | **0.88** | **0.88** | **0.88** | **84,654** |
+| **Weighted Average** | **0.88** | **0.88** | **0.88** | **84,654** |
+
+These results represent the current test performance of the Text-Only LSTM model.
+
+## 6. Repository Structure
+
+The recommended project structure is:
 
 ```text
-Fake-News-Detection/
+deep-learning-project/
 │
-├── Text_Only_Data/
-│   ├── train_text_only.csv
-│   ├── validation_text_only.csv
-│   └── test_text_only.csv
+├── Text_Only/
+│   ├── train_text.csv
+│   ├── validation_text.csv
+│   └── test_text.csv
 │
-├── Image_Only_Data/
+├── Image_Only/
 │   ├── train_image.csv
 │   ├── validation_image.csv
 │   └── test_image.csv
 │
-├── Mixed_Data/
+├── Mixed/
 │   ├── train_mixed.csv
 │   ├── validation_mixed.csv
 │   └── test_mixed.csv
 │
 ├── image_url_validation_cache.csv
 ├── Fake_News_Data_Preprocessing_Final.ipynb
+├── Text_Processing_&_LSTM_Model.ipynb
 └── README.md
 ```
 
----
+Keep one central copy of `image_url_validation_cache.csv` in the project root. It is a preprocessing and validation record, not a model input file.
 
-## 3. Dataset Description
+## 7. Record IDs and Dataset Consistency
 
-The project uses the Fakeddit dataset, which was divided into three original splits:
+The `id` column is the unique identifier for each news record. It should be preserved when filtering, sampling, preprocessing, and preparing model outputs.
 
-| Split | Original Number of Rows |
-|---|---:|
-| Train | 878,218 |
-| Validation | 92,444 |
-| Test | 92,444 |
-| **Total** | **1,063,106** |
+If a smaller sample is used for experiments, sampling should be performed separately within the training, validation, and testing splits. Stratified sampling based on `2_way_label` is recommended where possible, and the chosen `random_state` should be recorded.
 
-The original splits were preserved during preprocessing to avoid data leakage.
+For comparisons involving more than one model, records should be matched using `id`. Image-based datasets may contain fewer records because some text records do not have a validated or successfully downloaded image. Any evaluation comparing multiple approaches should clearly identify which records were included.
 
-Three dataset versions were prepared:
+## 8. Evaluation Metrics
 
-### 3.1 Text-Only Dataset
+The project uses standard classification metrics to evaluate model performance:
 
-Contains posts with valid textual information.
+- **Accuracy:** The proportion of all predictions that are correct.
+- **Precision:** The proportion of predicted positive cases that are actually positive.
+- **Recall:** The proportion of actual positive cases that are correctly identified.
+- **F1-Score:** The harmonic mean of Precision and Recall.
 
-**Columns:**
-- `id`: Original post ID from the Fakeddit dataset.
-- `title`: News post title.
-- `2_way_label`: Binary classification label.
+A **Confusion Matrix** can also be used to show correct and incorrect predictions for each class. ROC-AUC may be reported when class probabilities are available.
 
-| File | Number of Rows |
-|---|---:|
-| train_text_only.csv | 804,378 |
-| validation_text_only.csv | 84,721 |
-| test_text_only.csv | 84,654 |
+For a fair comparison between the three approaches, metrics should be calculated on the same test records where possible. If different records are used, the evaluated sample sizes and this limitation should be clearly reported.
 
-### 3.2 Image-Only Dataset
+## 9. GitHub and Dataset Hosting Notes
 
-Contains posts with image URLs that passed the image URL validation process.
+Before uploading project files:
 
-**Columns:**
-- `id`: Original post ID from the Fakeddit dataset.
-- `image_url`: URL of the associated image.
-- `2_way_label`: Binary classification label.
+- Check the size of each CSV file.
+- Avoid uploading downloaded image collections or other large generated files unless the repository is intended to store them.
+- GitHub blocks regular files larger than **100 MB**. For large datasets, use Git LFS or an approved shared storage service and provide download instructions.
+- Do not commit passwords, API keys, access tokens, or private information.
+- Follow the Fakeddit dataset license and source terms before sharing or redistributing dataset files.
 
-| File | Number of Rows |
-|---|---:|
-| train_image.csv | 604,480 |
-| validation_image.csv | 63,624 |
-| test_image.csv | 63,606 |
-
-**Note:** The CSV files contain image URLs, not downloaded image files. Images must be downloaded and prepared by the Image-Only Model pipeline.
-
-### 3.3 Mixed Dataset
-
-Contains posts with both valid textual information and valid image URLs.
-
-**Columns:**
-- `id`: Original post ID from the Fakeddit dataset.
-- `title`: News post title.
-- `image_url`: URL of the associated image.
-- `2_way_label`: Binary classification label.
-
-| File | Number of Rows |
-|---|---:|
-| train_mixed.csv | 534,209 |
-| validation_mixed.csv | 56,267 |
-| test_mixed.csv | 56,190 |
-
-**Note:** The Mixed dataset provides the text and image URL in the same record. The multimodal model is responsible for processing both modalities and combining their representations.
-
----
-
-## 4. Image URL Validation
-
-An image URL validation process was performed to identify URLs that point to accessible and readable images.
-
-The validation results were stored in:
-
-`image_url_validation_cache.csv`
-
-This cache contains two columns:
-
-- `image_url`: The image URL.
-- `is_valid_image`: Indicates whether the URL passed the image validation process.
-
-### Validation Summary
-
-| Description | Count |
-|---|---:|
-| Total non-empty image URL rows across original splits | 771,698 |
-| Unique image URLs checked | 750,467 |
-| Unique valid image URLs | 716,060 |
-| Unique invalid or unreadable image URLs | 34,407 |
-
-The cache was created to avoid repeating the URL validation process.
-
-**Important Notes:**
-- The cache is used during preprocessing and is not a model input.
-- A URL that passed validation during preprocessing may become unavailable later.
-- Model pipelines should handle download failures and keep track of successfully downloaded images using their original IDs.
-
----
-
-## 5. Data Preprocessing
-
-The preprocessing process included the following steps:
-
-1. Loading the original Train, Validation, and Test files.
-2. Inspecting the dataset structure and columns.
-3. Checking missing and empty textual values.
-4. Checking image URLs and validating whether they point to readable images.
-5. Creating the Text-Only dataset.
-6. Creating the Image-Only dataset.
-7. Creating the Mixed dataset.
-8. Checking the final datasets for missing or empty required values.
-9. Saving the prepared datasets as separate CSV files.
-
-The original `id` values were preserved throughout the preprocessing process.
-
-These IDs are important for matching the same posts across the three dataset versions and for comparing model predictions later.
-
----
-
-## 6. Label Mapping
-
-The target column used for binary classification is:
-
-`2_way_label`
-
-The label mapping is:
-
-| Label | Meaning |
-|---|---|
-| 0 | Fake News |
-| 1 | Real (True) News |
-
-This mapping was verified by comparing `2_way_label` with `3_way_label` across the Train, Validation, and Test splits.
-
-The original label values were preserved during preprocessing.
-
-All three model approaches must use the same label mapping.
-
----
-
-## 7. Model Dataset Assignment
-
-Each model uses a specific dataset version:
-
-| Model | Dataset Folder | Input |
-|---|---|---|
-| Text-Only Model | `Text_Only_Data/` | News titles |
-| Image-Only Model | `Image_Only_Data/` | Images obtained from image URLs |
-| Multimodal Model | `Mixed_Data/` | News titles and images |
-
-Each model is responsible for its own model-specific preprocessing, such as tokenization, image resizing, normalization, and feature extraction.
-
-The prepared CSV files serve as the input data manifests for the model pipelines.
-
----
-
-## 8. Sampling Strategy and Data Coordination
-
-To ensure fair comparison between the three model approaches, a shared sampling strategy should be followed.
-
-### Step 1: Select Samples from Text-Only Data
-
-The Text-Only Model member selects the required sample size from the Text-Only datasets.
-
-The sampling process should:
-
-- Be performed separately for Train, Validation, and Test.
-- Use stratified sampling based on `2_way_label` whenever possible.
-- Use a fixed `random_state` to make the sampling reproducible.
-- Preserve the selected original `id` values.
-
-### Step 2: Share Selected IDs
-
-After sampling, the Text-Only Model member shares the selected IDs for each split with the Image-Only and Multimodal Model members.
-
-### Step 3: Filter Image-Only and Mixed Data
-
-The other model members use the shared IDs to filter their respective datasets.
-
-- The Image-Only Model filters `Image_Only_Data/` using the selected IDs.
-- The Multimodal Model filters `Mixed_Data/` using the same selected IDs.
-
-They should not independently select random samples.
-
-### Step 4: Handle Missing Images
-
-Not every post in the Text-Only dataset has a valid image.
-
-Therefore, the Image-Only and Mixed subsets may contain fewer samples than the original Text-Only sample.
-
-Model members should track the IDs of images that were successfully downloaded and processed.
-
-### Important
-
-- Never combine Train, Validation, and Test data during sampling.
-- Do not move samples between splits.
-- Do not independently sample different IDs for each model.
-- Keep the original IDs throughout the entire workflow.
-
----
-
-## 9. Model Evaluation and Prediction Handoff
-
-After training and testing, each model member must provide prediction results to the Evaluation member.
-
-The expected prediction files are:
-
-```text
-text_model_predictions.csv
-image_model_predictions.csv
-multimodal_model_predictions.csv
-```
-
-Each prediction file should contain at least:
-
-| Column | Description |
-|---|---|
-| `id` | Original post ID |
-| `y_true` | Actual label |
-| `y_pred` | Predicted label |
-
-If possible, each model should also provide class probabilities, for example:
-
-- `probability_class_0`
-- `probability_class_1`
-
-### Fair Model Comparison
-
-For a fair comparison:
-
-1. Match predictions using the original `id`.
-2. Verify that the actual labels (`y_true`) agree across models.
-3. Identify the common Test IDs available for all three models.
-4. Compare model performance using the same Test IDs whenever possible.
-
-If some models cannot provide predictions for all common IDs because of image download or processing failures, the Evaluation member should report the actual number of evaluated samples and clearly state the limitation.
-
-### Evaluation Metrics
-
-The following metrics can be used to evaluate and compare the models:
-
-- Accuracy
-- Precision
-- Recall
-- F1-Score
-- ROC-AUC (when class probabilities are available)
-- Confusion Matrix
-
-The final comparison should be based on the same evaluation samples whenever possible.
-
----
-
-## 10. Important Notes
-
-- The original Train, Validation, and Test splits must remain separate.
-- The original Fakeddit post IDs must not be changed.
-- All models must use the same binary label mapping.
-- Image URLs are not equivalent to locally downloaded image files.
-- Image download and preprocessing are handled by the corresponding model pipelines.
-- The image URL validation cache is provided to support preprocessing and should not be treated as model input.
-- Shared sampling IDs should be used to maintain consistency across the three model approaches.
-
----
-
-## 11. Preprocessing Notebook
-
-The preprocessing notebook is included in this repository:
-
-`Fake_News_Data_Preprocessing_Final.ipynb`
-
-It documents the dataset preparation and preprocessing workflow used to generate the nine CSV files and the image URL validation cache.
-
----
-
-## 12. Project Goal
-
-The main goal is to compare the performance of three approaches for fake news detection:
-
-- Text-based classification.
-- Image-based classification.
-- Multimodal classification using both text and images.
-
-By evaluating these approaches on consistent data splits and shared test samples, the project aims to investigate the contribution of textual and visual information to fake news detection.
+The README should be kept in the repository root so that it is visible when the project is opened.
