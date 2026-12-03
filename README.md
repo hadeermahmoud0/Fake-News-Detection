@@ -284,3 +284,14 @@ Before uploading:
 
 The README should be kept in the repository root so team members see the
 instructions when they open the project.
+
+## Label Mapping
+
+The target column is `2_way_label`.
+
+- `0`: Fake News
+- `1`: Real (True) News
+
+This mapping was verified by comparing
+`2_way_label` with `3_way_label` across
+the Train, Validation, and Test splits.
