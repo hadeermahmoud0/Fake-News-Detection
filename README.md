@@ -38,7 +38,7 @@ deep-learning-project/
 │
 ├── image_url_validation_cache.csv
 │
-|__Fake_News_Data_Preprocessing_Final.ipynb
+├── Fake_News_Data_Preprocessing_Final.ipynb
 |
 └── README.md
 ```
