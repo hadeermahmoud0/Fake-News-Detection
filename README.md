@@ -343,7 +343,7 @@ Class-wise performance:
 | **Weighted Average** | **0.57** | **0.56** | **0.56** | **1,597** |
 
 Trained weights, extracted `.npy` feature files, and matching `.npy` ID arrays for all three splits (train, validation, test) are hosted on Google Drive:
-- **Google Drive Model & Features Link:** [ضعى_رابط_فولدر_الـ_Drive_هنا]
+- **Google Drive Model & Features Link:** [https://drive.google.com/drive/folders/1pi5cRQIoxs45F0PwF4_DTCa3picOYeob?usp=sharing]
 
 ## 6. Model Performance Comparison
 
