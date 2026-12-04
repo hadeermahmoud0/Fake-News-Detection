@@ -191,11 +191,40 @@ After tokenization and padding, the resulting input arrays had the following sha
 
 The record IDs and labels were retained separately to support evaluation and record matching.
 
-## 5. Text-Only Model: LSTM
+### 4.4 Image-Only Data Preprocessing
+
+The Image-Only dataset was prepared for CNN Transfer Learning using ResNet50. Preprocessing converts image URLs into resized, normalized numerical tensors compatible with pretrained vision networks.
+
+#### 4.4.1 Subsampling & Download
+
+Due to dataset scale and storage limitations, a stratified random subsample of verified images was downloaded using concurrent threading:
+
+| Dataset Split | Downloaded / Validated Records | Local Storage Path |
+|---|---:|---|
+| Training | 9,652 | `images_data/train/` |
+| Validation | 1,613 | `images_data/val/` |
+| Testing | 1,597 | `images_data/test/` |
+
+#### 4.4.2 Image Data Generators & Augmentation
+
+Images were resized and normalized using Keras `ImageDataGenerator`. To guarantee exact ID alignment for downstream Multimodal Fusion, feature extraction generators were executed with `shuffle=False`:
+
+| Parameter | Training Setting | Validation / Testing Setting | Feature Extraction Setting |
+|---|---|---|---|
+| Target Size | `(224, 224)` | `(224, 224)` | `(224, 224)` |
+| Rescaling | `1./255` | `1./255` | `1./255` |
+| Horizontal Flip | `True` | `False` | `False` |
+| Zoom Range | `0.1` | `None` | `None` |
+| Shuffle | `True` | `False` | `False` |
+| Batch Size | `32` | `32` | `32` |
+
+## 5. Model Architectures & Experiments
+
+### 5.1 Text-Only Model: LSTM
 
 The Text-Only approach uses a Long Short-Term Memory (LSTM) neural network to learn patterns and relationships in news titles and classify them as fake or real.
 
-### 5.1 Model Architecture
+#### 5.1.1 Model Architecture
 
 The model consists of the following layers:
 
@@ -207,7 +236,7 @@ The model consists of the following layers:
 6. **Dense Feature Layer:** Produces a 128-dimensional text feature representation.
 7. **Output Layer:** Uses Softmax to predict the two classes.
 
-### 5.2 Model Configuration
+#### 5.1.2 Model Configuration
 
 | Parameter | Value |
 |---|---:|
@@ -224,11 +253,7 @@ The model consists of the following layers:
 | Output activation | Softmax |
 | Number of classes | 2 |
 
-### 5.3 Model Training
-
-The model was trained using the training dataset, while the validation dataset was used to monitor performance during training.
-
-Early Stopping was applied to help prevent overfitting. The training process ran for three epochs, and the best weights from the first epoch were restored based on validation performance.
+#### 5.1.3 Model Training
 
 Training history:
 
@@ -240,9 +265,7 @@ Training history:
 
 The best checkpoint was restored from Epoch 1.
 
-### 5.4 Text-Only Model Evaluation
-
-The trained model was evaluated on the test dataset containing 84,654 records.
+#### 5.1.4 Text-Only Model Evaluation
 
 | Metric | Result |
 |---|---:|
@@ -252,7 +275,7 @@ The trained model was evaluated on the test dataset containing 84,654 records.
 | Recall | 87.16% |
 | F1-Score | 88.09% |
 
-The classification report showed the following class-wise performance:
+Class-wise performance:
 
 | Class | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
@@ -261,39 +284,121 @@ The classification report showed the following class-wise performance:
 | **Macro Average** | **0.88** | **0.88** | **0.88** | **84,654** |
 | **Weighted Average** | **0.88** | **0.88** | **0.88** | **84,654** |
 
-These results represent the current test performance of the Text-Only LSTM model.
+### 5.2 Image-Only Model: ResNet50
 
-## 6. Repository Structure
+The Image-Only approach uses Transfer Learning via a pretrained ResNet50 backbone to extract visual features and classify news images.
 
-The recommended project structure is:
+#### 5.2.1 Architecture & Feature Extractor Design
+
+1. **Base Network:** Pretrained ResNet50 on ImageNet (weights frozen).
+2. **Pooling Layer:** Global Average Pooling 2D.
+3. **Dense Feature Layer:** 128-dimensional Dense layer (`image_features`) with ReLU activation, matching the 128-dimensional output of the Text Model for downstream multimodal fusion.
+4. **Dropout Layer:** Regularization rate of 0.3.
+5. **Output Layer:** Single unit with Sigmoid activation for binary classification.
+
+#### 5.2.2 Model Configuration
+
+| Parameter | Value |
+|---|---:|
+| Base Architecture | ResNet50 (ImageNet Pretrained) |
+| Input Shape | `(224, 224, 3)` |
+| Base Layer Training | Frozen (`trainable = False`) |
+| Image Feature Dimension | 128 |
+| Dropout Rate | 0.3 |
+| Optimizer | Adam |
+| Learning Rate | 0.0001 |
+| Loss Function | Binary Crossentropy |
+| Output Activation | Sigmoid |
+
+#### 5.2.3 Model Training
+
+Training history over 5 epochs:
+
+| Epoch | Training Accuracy | Training Loss | Validation Accuracy | Validation Loss |
+|---:|---:|---:|---:|---:|
+| 1 | 50.85% | 0.7192 | 54.68% | 0.6843 |
+| 2 | 53.98% | 0.6907 | 57.47% | 0.6792 |
+| 3 | 55.67% | 0.6840 | 57.41% | 0.6782 |
+| 4 | 55.66% | 0.6826 | 58.03% | 0.6770 |
+| 5 | 55.82% | 0.6825 | 55.86% | 0.6799 |
+
+#### 5.2.4 Image-Only Model Evaluation
+
+Evaluating performance on the image test split (1,597 records) yields:
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 56.00% |
+| Precision | 0.57 |
+| Recall | 0.56 |
+| F1-Score | 0.56 |
+
+Class-wise performance:
+
+| Class | Precision | Recall | F1-Score | Support |
+|---|---:|---:|---:|---:|
+| Fake News | 0.50 | 0.61 | 0.55 | 706 |
+| Real News | 0.62 | 0.51 | 0.56 | 891 |
+| **Macro Average** | **0.56** | **0.56** | **0.56** | **1,597** |
+| **Weighted Average** | **0.57** | **0.56** | **0.56** | **1,597** |
+
+Trained weights, extracted `.npy` feature files, and matching `.npy` ID arrays for all three splits (train, validation, test) are hosted on Google Drive:
+- **Google Drive Model & Features Link:** [ضعى_رابط_فولدر_الـ_Drive_هنا]
+
+## 6. Model Performance Comparison
+
+| Approach | Architecture | Subsample Size | Accuracy | Precision | Recall | F1-Score |
+|---|---|---|---:|---:|---:|---:|
+| Text-Only Model | LSTM | 804,378 | 88.21% | 0.89 | 0.87 | 0.88 |
+| Image-Only Model | ResNet50 | 9,652 | 56.00% | 0.57 | 0.56 | 0.56 |
+| Multimodal Model | Fusion Network | TBD | TBD | TBD | TBD | TBD |
+
+## 7. Repository Structure
 
 ```text
-deep-learning-project/
+Fake-News-Detection/
 │
-├── Text_Only/
-│   ├── train_text.csv
-│   ├── validation_text.csv
-│   └── test_text.csv
+├── Text_Only_Data/
+│   ├── train_text_only.csv
+│   ├── validation_text_only.csv
+│   └── test_text_only.csv
 │
-├── Image_Only/
+├── Image_Only_Data/
 │   ├── train_image.csv
 │   ├── validation_image.csv
 │   └── test_image.csv
 │
-├── Mixed/
+├── Mixed_Data/
 │   ├── train_mixed.csv
 │   ├── validation_mixed.csv
 │   └── test_mixed.csv
 │
+├── text_model_outputs/
+│   ├── text_lstm_model.keras
+│   ├── text_feature_extractor.keras
+│   └── train_text_features.npy
+│
+├── image_model_outputs/
+│   ├── best_image_model.keras
+│   ├── image_feature_extractor.keras
+│   ├── train_image_features.npy
+│   ├── validation_image_features.npy
+│   ├── test_image_features.npy
+│   ├── train_image_ids.npy
+│   ├── validation_image_ids.npy
+│   └── test_image_ids.npy
+│
 ├── image_url_validation_cache.csv
 ├── Fake_News_Data_Preprocessing_Final.ipynb
 ├── Text_Processing_&_LSTM_Model.ipynb
+├── Image_Processing_&_CNN_Model.ipynb
 └── README.md
+
 ```
 
 Keep one central copy of `image_url_validation_cache.csv` in the project root. It is a preprocessing and validation record, not a model input file.
 
-## 7. Record IDs and Dataset Consistency
+## 8. Record IDs and Dataset Consistency
 
 The `id` column is the unique identifier for each news record. It should be preserved when filtering, sampling, preprocessing, and preparing model outputs.
 
@@ -301,27 +406,31 @@ If a smaller sample is used for experiments, sampling should be performed separa
 
 For comparisons involving more than one model, records should be matched using `id`. Image-based datasets may contain fewer records because some text records do not have a validated or successfully downloaded image. Any evaluation comparing multiple approaches should clearly identify which records were included.
 
-## 8. Evaluation Metrics
+## 9. Evaluation Metrics
 
 The project uses standard classification metrics to evaluate model performance:
 
-- **Accuracy:** The proportion of all predictions that are correct.
-- **Precision:** The proportion of predicted positive cases that are actually positive.
-- **Recall:** The proportion of actual positive cases that are correctly identified.
-- **F1-Score:** The harmonic mean of Precision and Recall.
+* **Accuracy:** The proportion of all predictions that are correct.
+* **Precision:** The proportion of predicted positive cases that are correctly identified.
+* **Recall:** The proportion of actual positive cases that are correctly identified.
+* **F1-Score:** The harmonic mean of Precision and Recall.
 
 A **Confusion Matrix** can also be used to show correct and incorrect predictions for each class. ROC-AUC may be reported when class probabilities are available.
 
 For a fair comparison between the three approaches, metrics should be calculated on the same test records where possible. If different records are used, the evaluated sample sizes and this limitation should be clearly reported.
 
-## 9. GitHub and Dataset Hosting Notes
+## 10. GitHub and Dataset Hosting Notes
 
 Before uploading project files:
 
-- Check the size of each CSV file.
-- Avoid uploading downloaded image collections or other large generated files unless the repository is intended to store them.
-- GitHub blocks regular files larger than **100 MB**. For large datasets, use Git LFS or an approved shared storage service and provide download instructions.
-- Do not commit passwords, API keys, access tokens, or private information.
-- Follow the Fakeddit dataset license and source terms before sharing or redistributing dataset files.
+* Check the size of each CSV file.
+* Avoid uploading downloaded image collections or other large generated files unless the repository is intended to store them.
+* GitHub blocks regular files larger than **100 MB** (and files larger than **25 MB** via web browser uploads). For large models and feature files, use Git LFS or Google Drive storage and provide external download links.
+* Do not commit passwords, API keys, access tokens, or private information.
+* Follow the Fakeddit dataset license and source terms before sharing or redistributing dataset files.
 
 The README should be kept in the repository root so that it is visible when the project is opened.
+
+```
+
+```
