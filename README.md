@@ -450,8 +450,57 @@ test_predictions.csv	Test-set predictions
 
 
 The legacy_pytorch_results/ subdirectory contains results from an earlier PyTorch experiment and is kept separate from the current TensorFlow/Keras multimodal outputs.
+## 12. Model Evaluation & Comparison
 
-## 12. Repository Structure 
+This section presents the evaluation and comparison of the different models developed for fake news detection.
+
+### Evaluation Metrics and Analysis
+
+The models were evaluated using the following metrics and methods:
+
+- Accuracy
+- Precision
+- Recall
+- F1-Score
+- Confusion Matrices
+- Class-wise Classification Report for Fake News and Real News
+- ROC Curves and ROC-AUC
+- Error Analysis of misclassified samples
+
+### Model Comparison
+
+| Model | Accuracy | F1-Score | ROC-AUC |
+|---|---:|---:|---:|
+| Original Text LSTM | 84.60% | 86.56% | 93.33% |
+| Text-Only MLP | 85.19% | 87.19% | 93.57% |
+| Image-Only MLP | 63.25% | 73.27% | 64.30% |
+| Early Fusion MLP | **85.53%** | **87.54%** | **93.62%** |
+| Multimodal Gated Fusion (GMU) | 85.06% | 86.95% | 93.58% |
+
+The Early Fusion MLP achieved the highest overall Accuracy, F1-Score, and ROC-AUC among the compared models.
+
+The Multimodal Gated Fusion model achieved the highest Fake News Recall (85.85%), showing better performance in identifying Fake News cases according to this metric.
+
+### Generated Evaluation Files
+
+The evaluation results folder contains the following files:
+
+| File | Description |
+|---|---|
+| `evaluation_results.csv` | Evaluation metrics for the compared models |
+| `confusion_matrices.npz` | Saved confusion matrix arrays |
+| `confusion_matrices_comparison.png` | Confusion matrix comparison visualization |
+| `model_comparison.png` | Model performance comparison visualization |
+| `class_recall_comparison.csv` | Recall comparison by class |
+| `test_predictions.csv` | Test-set predictions |
+| `class_wise_classification_report.csv` | Class-wise Precision, Recall, and F1-Score |
+| `roc_curves_comparison.png` | ROC curve comparison |
+| `error_analysis_summary.csv` | Summary of prediction errors |
+| `misclassified_sample_ids.csv` | IDs of misclassified test samples |
+
+The evaluation workflow is documented in `Model_Evaluation_&_Comparison.ipynb`.
+
+## 13. Repository Structure 
  
 ```text 
 Fake-News-Detection/ 
@@ -518,6 +567,20 @@ Fake-News-Detection/
 │       ├── roc_curves_and_comparison.png \
 │       ├── test_predictions.csv \
 │       └── training_curves.png and training_history.json \
+|
+├── Models Evaluation & Comparison/
+│   ├── Model_Evaluation_&_Comparison.ipynb
+│   └── Evaluation&Comparison_Results.zip
+│       ├── confusion_matrices_comparison.png
+│       ├── evaluation_results.csv
+│       ├── confusion_matrices.npz
+│       ├── model_comparison.png
+│       ├── class_recall_comparison.csv
+│       ├── test_predictions.csv
+│       ├── class_wise_classification_report.csv
+│       ├── roc_curves_comparison.png
+│       ├── error_analysis_summary.csv
+│       └── misclassified_sample_ids.csv
 └── README.md 
  
 ``` 
