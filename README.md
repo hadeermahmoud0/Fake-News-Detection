@@ -1,4 +1,4 @@
-## Fake News Detection Using Multimodal Deep Learning 
+# Fake News Detection Using Multimodal Deep Learning 
  
 ## 1. Project Overview 
  
@@ -355,7 +355,7 @@ Trained weights, extracted `.npy` feature files, and matching `.npy` ID arrays f
  \
 ## 7. Multimodal Feature Extraction & Fusion
 The multimodal experiment uses the text and image feature representations produced by the corresponding model pipelines. The extracted features were aligned using the news record IDs before fusion to ensure that each text feature vector was combined with the image feature vector belonging to the same news item.
-# 7.1 Feature Representations
+### 7.1 Feature Representations
 Both modalities were represented using 128-dimensional feature vectors:
 Modality	Feature Dimension
 Text Features	128
@@ -364,7 +364,7 @@ Fused Features	256
 
 
 The text and image features were concatenated to create a 256-dimensional fused representation for each matched news record.
-# 7.2 Train, Validation & Test Splits
+### 7.2 Train, Validation & Test Splits
 The aligned multimodal data was divided into training, validation, and testing sets. The saved split arrays contain the fused features, the individual modality features, labels, and record IDs.
 Split	Number of Records	Text Feature Shape	Image Feature Shape	Fused Feature Shape
 Training	9,161	(9161, 128)	(9161, 128)	(9161, 256)
@@ -373,7 +373,7 @@ Testing	1,513	(1513, 128)	(1513, 128)	(1513, 256)
 
 
 The corresponding label arrays contain the same number of records as their feature arrays. Record IDs were retained to support alignment and consistency checks.
-# 7.3 Saved Split Files
+### 7.3 Saved Split Files
 The multimodel/splits/ directory contains the arrays used by the multimodal experiments:
 File	Description
 X_train_text.npy	Training text feature vectors
@@ -396,13 +396,13 @@ test_ids.npy	Testing record IDs
 The label mapping remains consistent with the project-wide mapping: 0 represents Fake News and 1 represents Real (True) News.
 ## 8. Multimodal Model Architectures
 The multimodal experiments compare models trained using text features, image features, and combined text-image features.
-# 8.1 Text-Only MLP
+### 8.1 Text-Only MLP
 The Text-Only MLP uses the extracted 128-dimensional text feature vectors as input and learns a classification function using fully connected layers.
 # 8.2 Image-Only MLP
 The Image-Only MLP uses the extracted 128-dimensional image feature vectors as input. It provides a visual-only baseline for comparison with the text-based and multimodal approaches.
-# 8.3 Early Fusion MLP
+### 8.3 Early Fusion MLP
 The Early Fusion approach concatenates the 128-dimensional text and image feature vectors into a single 256-dimensional representation. The fused representation is then passed through an MLP classification network.
-# 8.4 Multimodal Gated Fusion (GMU)
+### 8.4 Multimodal Gated Fusion (GMU)
 The Gated Multimodal Unit (GMU) combines the text and image representations using a gating mechanism. The gate learns how to control the contribution of each modality to the joint representation before classification.
 ## 9. Multimodal Model Training
 The multimodal models were trained using the training split, while the validation split was used to monitor model performance during training.
