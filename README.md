@@ -1,4 +1,4 @@
-#### Fake News Detection Using Multimodal Deep Learning 
+### Fake News Detection Using Multimodal Deep Learning 
  
 ## 1. Project Overview 
  
