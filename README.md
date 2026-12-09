@@ -619,7 +619,19 @@ Before uploading project files:
 * Follow the Fakeddit dataset license and source terms before sharing or redistributing dataset files. 
  
 The README should be kept in the repository root so that it is visible when the project is opened. 
- 
+
+ ## 16. Streamlit Frontend
+
+The `app/` folder contains the Streamlit user interface.
+
+- `app.py`: the interface (text input, image upload, result and confidence).
+- `predict.py`: the prediction function used by the interface.
+
+Run it with:
+
+    cd app
+    pip install -r requirements.txt
+    python -m streamlit run app.py
 ``` 
  
 ```
