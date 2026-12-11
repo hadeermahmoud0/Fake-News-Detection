@@ -193,17 +193,17 @@ The record IDs and labels were retained separately to support evaluation and rec
  
 ### 4.4 Image-Only Data Preprocessing 
  
-The Image-Only dataset was prepared for CNN Transfer Learning using ResNet50. Preprocessing converts image URLs into resized, normalized numerical tensors compatible with pretrained vision networks. 
+The Image-Only dataset was prepared for CNN Transfer Learning and Fine-Tuning using ResNet50. Preprocessing converts image URLs into resized, normalized numerical tensors compatible with pretrained vision networks. 
  
 #### 4.4.1 Subsampling & Download 
  
-Due to dataset scale and storage limitations, a stratified random subsample of verified images was downloaded using concurrent threading: 
+Due to dataset scale and storage limitations, a stratified random subsample of verified images was downloaded using concurrent threading (`max_workers=20`): 
  
-| Dataset Split | Downloaded / Validated Records | Local Storage Path | 
-|---|---:|---| 
-| Training | 9,652 | `images_data/train/` | 
-| Validation | 1,613 | `images_data/val/` | 
-| Testing | 1,597 | `images_data/test/` | 
+| Dataset Split | Target Sample Size | Downloaded / Validated Records | Local Storage Path | 
+|---|---:|---:|---| 
+| Training | 50,000 | ~48,300 | `images_data/train/` | 
+| Validation | 6,700 | ~6,450 | `images_data/val/` | 
+| Testing | 6,700 | 6,433 | `images_data/test/` | 
  
 #### 4.4.2 Image Data Generators & Augmentation 
  
@@ -216,7 +216,7 @@ Images were resized and normalized using Keras `ImageDataGenerator`. To guarante
 | Horizontal Flip | `True` | `False` | `False` | 
 | Zoom Range | `0.1` | `None` | `None` | 
 | Shuffle | `True` | `False` | `False` | 
-| Batch Size | `32` | `32` | `32` | 
+| Batch Size | `64` | `64` | `64` | 
  
 ## 5. Model Architectures & Experiments 
  
@@ -284,13 +284,13 @@ Class-wise performance:
 | **Macro Average** | **0.88** | **0.88** | **0.88** | **84,654** | 
 | **Weighted Average** | **0.88** | **0.88** | **0.88** | **84,654** | 
  
-### 5.2 Image-Only Model: ResNet50 
+### 5.2 Image-Only Model: ResNet50 (Fine-Tuned) 
  
-The Image-Only approach uses Transfer Learning via a pretrained ResNet50 backbone to extract visual features and classify news images. 
+The Image-Only approach uses Transfer Learning and Fine-Tuning via a pretrained ResNet50 backbone to extract visual features and classify news images. 
  
 #### 5.2.1 Architecture & Feature Extractor Design 
  
-1. **Base Network:** Pretrained ResNet50 on ImageNet (weights frozen). 
+1. **Base Network:** Pretrained ResNet50 on ImageNet with the last **30 layers unfrozen** for domain-specific fine-tuning. 
 2. **Pooling Layer:** Global Average Pooling 2D. 
 3. **Dense Feature Layer:** 128-dimensional Dense layer (`image_features`) with ReLU activation, matching the 128-dimensional output of the Text Model for downstream multimodal fusion. 
 4. **Dropout Layer:** Regularization rate of 0.3. 
@@ -302,47 +302,49 @@ The Image-Only approach uses Transfer Learning via a pretrained ResNet50 backbon
 |---|---:| 
 | Base Architecture | ResNet50 (ImageNet Pretrained) | 
 | Input Shape | `(224, 224, 3)` | 
-| Base Layer Training | Frozen (`trainable = False`) | 
+| Fine-Tuning Strategy | Last 30 layers unfrozen (`trainable = True`) | 
 | Image Feature Dimension | 128 | 
 | Dropout Rate | 0.3 | 
 | Optimizer | Adam | 
-| Learning Rate | 0.0001 | 
+| Initial Learning Rate | `1e-5` (with `ReduceLROnPlateau`) | 
 | Loss Function | Binary Crossentropy | 
 | Output Activation | Sigmoid | 
  
 #### 5.2.3 Model Training 
  
-Training history over 5 epochs: 
+Training history with Early Stopping and Learning Rate Scheduling (755 steps/epoch): 
  
-| Epoch | Training Accuracy | Training Loss | Validation Accuracy | Validation Loss | 
-|---:|---:|---:|---:|---:| 
-| 1 | 50.85% | 0.7192 | 54.68% | 0.6843 | 
-| 2 | 53.98% | 0.6907 | 57.47% | 0.6792 | 
-| 3 | 55.67% | 0.6840 | 57.41% | 0.6782 | 
-| 4 | 55.66% | 0.6826 | 58.03% | 0.6770 | 
-| 5 | 55.82% | 0.6825 | 55.86% | 0.6799 | 
+| Epoch | Training Accuracy | Training Loss | Validation Accuracy | Validation Loss | Learning Rate | 
+|---:|---:|---:|---:|---:|---:| 
+| 1 | 58.60% | 0.6667 | 58.57% | 0.6619 | `1.00e-05` | 
+| 2 | 60.49% | 0.6532 | 55.51% | 0.6826 | `1.00e-05` | 
+| 3 | 61.46% | 0.6459 | 60.15% | 0.6517 | `5.00e-06` | 
+| 4 | 62.12% | 0.6399 | 59.93% | 0.6558 | `5.00e-06` | 
+| 5 | 62.86% | 0.6337 | 60.99% | 0.6567 | `2.50e-06` | 
+ 
+*(Best weights were automatically restored from the lowest validation loss checkpoint at Epoch 3).* 
  
 #### 5.2.4 Image-Only Model Evaluation 
  
-Evaluating performance on the image test split (1,597 records) yields: 
+Evaluating performance on the image test split (6,433 records) yields: 
  
 | Metric | Result | 
 |---|---:| 
-| Accuracy | 56.00% | 
-| Precision | 0.57 | 
-| Recall | 0.56 | 
-| F1-Score | 0.56 | 
+| Accuracy | **62.00%** | 
+| Precision (Weighted) | **0.62** | 
+| Recall (Weighted) | **0.62** | 
+| F1-Score (Weighted) | **0.62** | 
  
 Class-wise performance: 
  
 | Class | Precision | Recall | F1-Score | Support | 
 |---|---:|---:|---:|---:| 
-| Fake News | 0.50 | 0.61 | 0.55 | 706 | 
-| Real News | 0.62 | 0.51 | 0.56 | 891 | 
-| **Macro Average** | **0.56** | **0.56** | **0.56** | **1,597** | 
-| **Weighted Average** | **0.57** | **0.56** | **0.56** | **1,597** | 
+| Fake News | 0.61 | 0.55 | 0.58 | 3,021 | 
+| Real News | 0.63 | 0.69 | 0.66 | 3,412 | 
+| **Macro Average** | **0.62** | **0.62** | **0.62** | **6,433** | 
+| **Weighted Average** | **0.62** | **0.62** | **0.62** | **6,433** | 
  
-Trained weights, extracted `.npy` feature files, and matching `.npy` ID arrays for all three splits (train, validation, test) are hosted on Google Drive: 
+Trained weights, extracted `.npy` feature files, and matching `.npy` ID arrays for all three splits (train, validation, test) are hosted directly in `image_model_outputs/` and on Google Drive: 
 - **Google Drive Model & Features Link:** [https://drive.google.com/drive/folders/1pi5cRQIoxs45F0PwF4_DTCa3picOYeob?usp=sharing] 
  
 ## 6. Model Performance Comparison 
@@ -350,106 +352,136 @@ Trained weights, extracted `.npy` feature files, and matching `.npy` ID arrays f
 | Approach | Architecture | Subsample Size | Accuracy | Precision | Recall | F1-Score | 
 |---|---|---|---:|---:|---:|---:| 
 | Text-Only Model | LSTM | 804,378 | 88.21% | 0.89 | 0.87 | 0.88 | 
-| Image-Only Model | ResNet50 | 9,652 | 56.00% | 0.57 | 0.56 | 0.56 | 
-| Multimodal Model | Fusion Network | TBD | TBD | TBD | TBD | TBD | 
- \
-## 7. Multimodal Feature Extraction & Fusion
-The multimodal experiment uses the text and image feature representations produced by the corresponding model pipelines. The extracted features were aligned using the news record IDs before fusion to ensure that each text feature vector was combined with the image feature vector belonging to the same news item.
-### 7.1 Feature Representations
-Both modalities were represented using 128-dimensional feature vectors:
-Modality	Feature Dimension
-Text Features	128
-Image Features	128
-Fused Features	256
+| Image-Only Model | ResNet50 (Fine-Tuned) | ~48,300 | **62.00%** | **0.62** | **0.62** | **0.62** | 
+| Multimodal Model | Fusion Network (Early Fusion MLP) | 9,161 | 85.53% | — | — | 87.54% | 
 
+## 7. Multimodal Feature Extraction & Fusion
+
+The multimodal experiment uses the text and image feature representations produced by the corresponding model pipelines. The extracted features were aligned using the news record IDs before fusion to ensure that each text feature vector was combined with the image feature vector belonging to the same news item.
+
+### 7.1 Feature Representations
+
+Both modalities were represented using 128-dimensional feature vectors:
+
+| Modality | Feature Dimension |
+|---|---:|
+| Text Features | 128 |
+| Image Features | 128 |
+| Fused Features | 256 |
 
 The text and image features were concatenated to create a 256-dimensional fused representation for each matched news record.
-### 7.2 Train, Validation & Test Splits
-The aligned multimodal data was divided into training, validation, and testing sets. The saved split arrays contain the fused features, the individual modality features, labels, and record IDs.
-Split	Number of Records	Text Feature Shape	Image Feature Shape	Fused Feature Shape
-Training	9,161	(9161, 128)	(9161, 128)	(9161, 256)
-Validation	1,519	(1519, 128)	(1519, 128)	(1519, 256)
-Testing	1,513	(1513, 128)	(1513, 128)	(1513, 256)
 
+### 7.2 Train, Validation & Test Splits
+
+The aligned multimodal data was divided into training, validation, and testing sets. The saved split arrays contain the fused features, the individual modality features, labels, and record IDs.
+
+| Split | Number of Records | Text Feature Shape | Image Feature Shape | Fused Feature Shape |
+|---|---:|---|---|---|
+| Training | 9,161 | `(9161, 128)` | `(9161, 128)` | `(9161, 256)` |
+| Validation | 1,519 | `(1519, 128)` | `(1519, 128)` | `(1519, 256)` |
+| Testing | 1,513 | `(1513, 128)` | `(1513, 128)` | `(1513, 256)` |
 
 The corresponding label arrays contain the same number of records as their feature arrays. Record IDs were retained to support alignment and consistency checks.
+
 ### 7.3 Saved Split Files
-The multimodel/splits/ directory contains the arrays used by the multimodal experiments:
-File	Description
-X_train_text.npy	Training text feature vectors
-X_val_text.npy	Validation text feature vectors
-X_test_text.npy	Testing text feature vectors
-X_train_image.npy	Training image feature vectors
-X_val_image.npy	Validation image feature vectors
-X_test_image.npy	Testing image feature vectors
-X_train_fused.npy	Training fused text-image feature vectors
-X_val_fused.npy	Validation fused text-image feature vectors
-X_test_fused.npy	Testing fused text-image feature vectors
-y_train.npy	Training labels
-y_val.npy	Validation labels
-y_test.npy	Testing labels
-train_ids.npy	Training record IDs
-val_ids.npy	Validation record IDs
-test_ids.npy	Testing record IDs
 
+The `multimodel/splits/` directory contains the arrays used by the multimodal experiments:
 
-The label mapping remains consistent with the project-wide mapping: 0 represents Fake News and 1 represents Real (True) News.
+| File | Description |
+|---|---|
+| `X_train_text.npy` | Training text feature vectors |
+| `X_val_text.npy` | Validation text feature vectors |
+| `X_test_text.npy` | Testing text feature vectors |
+| `X_train_image.npy` | Training image feature vectors |
+| `X_val_image.npy` | Validation image feature vectors |
+| `X_test_image.npy` | Testing image feature vectors |
+| `X_train_fused.npy` | Training fused text-image feature vectors |
+| `X_val_fused.npy` | Validation fused text-image feature vectors |
+| `X_test_fused.npy` | Testing fused text-image feature vectors |
+| `y_train.npy` | Training labels |
+| `y_val.npy` | Validation labels |
+| `y_test.npy` | Testing labels |
+| `train_ids.npy` | Training record IDs |
+| `val_ids.npy` | Validation record IDs |
+| `test_ids.npy` | Testing record IDs |
+
+The label mapping remains consistent with the project-wide mapping: `0` represents Fake News and `1` represents Real (True) News.
+
 ## 8. Multimodal Model Architectures
+
 The multimodal experiments compare models trained using text features, image features, and combined text-image features.
+
 ### 8.1 Text-Only MLP
+
 The Text-Only MLP uses the extracted 128-dimensional text feature vectors as input and learns a classification function using fully connected layers.
-# 8.2 Image-Only MLP
+
+### 8.2 Image-Only MLP
+
 The Image-Only MLP uses the extracted 128-dimensional image feature vectors as input. It provides a visual-only baseline for comparison with the text-based and multimodal approaches.
+
 ### 8.3 Early Fusion MLP
+
 The Early Fusion approach concatenates the 128-dimensional text and image feature vectors into a single 256-dimensional representation. The fused representation is then passed through an MLP classification network.
+
 ### 8.4 Multimodal Gated Fusion (GMU)
+
 The Gated Multimodal Unit (GMU) combines the text and image representations using a gating mechanism. The gate learns how to control the contribution of each modality to the joint representation before classification.
+
 ## 9. Multimodal Model Training
+
 The multimodal models were trained using the training split, while the validation split was used to monitor model performance during training.
 
 The saved training history records the following number of epochs:
-Model	Recorded Epochs
-Text-Only MLP	15
-Image-Only MLP	30
-Early Fusion MLP	18
-Multimodal Gated Fusion (GMU)	13
 
+| Model | Recorded Epochs |
+|---|---:|
+| Text-Only MLP | 15 |
+| Image-Only MLP | 30 |
+| Early Fusion MLP | 18 |
+| Multimodal Gated Fusion (GMU) | 13 |
 
-Training history was saved in multimodel/training_history.json. The training curves were saved in multimodel/training_curves.png.
+Training history was saved in `multimodel/training_history.json`. The training curves were saved in `multimodel/training_curves.png`.
+
 ## 10. Multimodal Evaluation Results
-The following results were recorded for the multimodal experiment:
-Model	Accuracy	F1-Score	ROC-AUC
-Original Text LSTM	84.60%	86.56%	93.33%
-Text-Only MLP	85.19%	87.19%	93.57%
-Image-Only MLP	63.25%	73.27%	64.30%
-Early Fusion MLP	85.53%	87.54%	93.62%
-Multimodal Gated Fusion (GMU)	85.06%	86.95%	93.58%
 
+The following results were recorded for the multimodal experiment:
+
+| Model | Accuracy | F1-Score | ROC-AUC |
+|---|---:|---:|---:|
+| Original Text LSTM | 84.60% | 86.56% | 93.33% |
+| Text-Only MLP | 85.19% | 87.19% | 93.57% |
+| Image-Only MLP | 63.25% | 73.27% | 64.30% |
+| Early Fusion MLP | **85.53%** | **87.54%** | **93.62%** |
+| Multimodal Gated Fusion (GMU) | 85.06% | 86.95% | 93.58% |
 
 Early Fusion MLP achieved the highest Accuracy, F1-Score, and ROC-AUC among the models listed in this multimodal experiment. The Gated Fusion model achieved a Precision of 89.54%.
 
 The results indicate that text features provide a stronger signal than image features in this experiment. Combining both modalities produced a small improvement over the Text-Only MLP with Early Fusion, while the Gated Fusion model performed close to the Text-Only MLP.
 
 Comparison note: The results in this section belong to the additional multimodal experiment and should be interpreted separately from the earlier Text-Only LSTM and Image-Only ResNet50 results reported in Sections 5 and 6. The experiments use different prepared samples and evaluation setups; therefore, their metrics should not be treated as a direct same-sample comparison.
+
 ## 11. Multimodal Evaluation Artifacts
-The multimodal experiment generated evaluation and visualization files in the multimodel/ directory:
-File	Description
-best_multimodal_model.keras	Saved best multimodal model
-early_fusion_mlp.keras	Saved Early Fusion MLP model
-text_only_mlp.keras	Saved Text-Only MLP model
-image_only_mlp.keras	Saved Image-Only MLP model
-training_history.json	Recorded training metrics across epochs
-training_curves.png	Training and validation curves
-evaluation_metrics.csv	Evaluation metrics in CSV format
-evaluation_metrics.json	Evaluation metrics in JSON format
-classification_reports.txt	Classification reports
-confusion_matrices.npz	Saved confusion matrix arrays
-confusion_matrices.png	Confusion matrix visualization
-roc_curves_and_comparison.png	ROC curves and model comparison visualization
-test_predictions.csv	Test-set predictions
 
+The multimodal experiment generated evaluation and visualization files in the `multimodel/` directory:
 
-The legacy_pytorch_results/ subdirectory contains results from an earlier PyTorch experiment and is kept separate from the current TensorFlow/Keras multimodal outputs.
+| File | Description |
+|---|---|
+| `best_multimodal_model.keras` | Saved best multimodal model |
+| `early_fusion_mlp.keras` | Saved Early Fusion MLP model |
+| `text_only_mlp.keras` | Saved Text-Only MLP model |
+| `image_only_mlp.keras` | Saved Image-Only MLP model |
+| `training_history.json` | Recorded training metrics across epochs |
+| `training_curves.png` | Training and validation curves |
+| `evaluation_metrics.csv` | Evaluation metrics in CSV format |
+| `evaluation_metrics.json` | Evaluation metrics in JSON format |
+| `classification_reports.txt` | Classification reports |
+| `confusion_matrices.npz` | Saved confusion matrix arrays |
+| `confusion_matrices.png` | Confusion matrix visualization |
+| `roc_curves_and_comparison.png` | ROC curves and model comparison visualization |
+| `test_predictions.csv` | Test-set predictions |
+
+The `legacy_pytorch_results/` subdirectory contains results from an earlier PyTorch experiment and is kept separate from the current TensorFlow/Keras multimodal outputs.
+
 ## 12. Model Evaluation & Comparison
 
 This section presents the evaluation and comparison of the different models developed for fake news detection.
@@ -539,35 +571,35 @@ Fake-News-Detection/
 ├── Fake_News_Data_Preprocessing_Final.ipynb 
 ├── Text_Processing_&_LSTM_Model.ipynb 
 ├── Image_Processing_&_CNN_Model.ipynb 
-├── multimodel/ \
-│   ├── best_multimodal_model.keras \
-│   ├── early_fusion_mlp.keras \
-│   ├── text_only_mlp.keras \
-│   ├── image_only_mlp.keras \
-│   ├── training_history.json \
-│   ├── training_curves.png \
-│   ├── evaluation_metrics.csv \
-│   ├── evaluation_metrics.json \
-│   ├── classification_reports.txt \
-│   ├── confusion_matrices.npz \
-│   ├── confusion_matrices.png \
-│   ├── roc_curves_and_comparison.png \
-│   ├── test_predictions.csv \
-│   ├── splits/ \
-│   │   ├── X_train_fused.npy, X_val_fused.npy, X_test_fused.npy \
-│   │   ├── X_train_text.npy, X_val_text.npy, X_test_text.npy \
-│   │   ├── X_train_image.npy, X_val_image.npy, X_test_image.npy \
-│   │   ├── y_train.npy, y_val.npy, y_test.npy \
-│   │   └── train_ids.npy, val_ids.npy, test_ids.npy \
-│   └── legacy_pytorch_results/ \
-│       ├── README.txt \
-│       ├── classification_reports.txt \
-│       ├── confusion_matrices.npz and confusion_matrices.png \
-│       ├── evaluation_metrics.csv and evaluation_metrics.json \
-│       ├── roc_curves_and_comparison.png \
-│       ├── test_predictions.csv \
-│       └── training_curves.png and training_history.json \
-|
+├── multimodel/ 
+│   ├── best_multimodal_model.keras 
+│   ├── early_fusion_mlp.keras 
+│   ├── text_only_mlp.keras 
+│   ├── image_only_mlp.keras 
+│   ├── training_history.json 
+│   ├── training_curves.png 
+│   ├── evaluation_metrics.csv 
+│   ├── evaluation_metrics.json 
+│   ├── classification_reports.txt 
+│   ├── confusion_matrices.npz 
+│   ├── confusion_matrices.png 
+│   ├── roc_curves_and_comparison.png 
+│   ├── test_predictions.csv 
+│   ├── splits/ 
+│   │   ├── X_train_fused.npy, X_val_fused.npy, X_test_fused.npy 
+│   │   ├── X_train_text.npy, X_val_text.npy, X_test_text.npy 
+│   │   ├── X_train_image.npy, X_val_image.npy, X_test_image.npy 
+│   │   ├── y_train.npy, y_val.npy, y_test.npy 
+│   │   └── train_ids.npy, val_ids.npy, test_ids.npy 
+│   └── legacy_pytorch_results/ 
+│       ├── README.txt 
+│       ├── classification_reports.txt 
+│       ├── confusion_matrices.npz and confusion_matrices.png 
+│       ├── evaluation_metrics.csv and evaluation_metrics.json 
+│       ├── roc_curves_and_comparison.png 
+│       ├── test_predictions.csv 
+│       └── training_curves.png and training_history.json 
+│
 ├── Models Evaluation & Comparison/
 │   ├── Model_Evaluation_&_Comparison.ipynb
 │   └── Evaluation&Comparison_Results.zip
@@ -581,57 +613,63 @@ Fake-News-Detection/
 │       ├── roc_curves_comparison.png
 │       ├── error_analysis_summary.csv
 │       └── misclassified_sample_ids.csv
+├── app/
+│   ├── app.py
+│   ├── predict.py
+│   └── requirements.txt
 └── README.md 
- 
-``` 
- 
-Keep one central copy of `image_url_validation_cache.csv` in the project root. It is a preprocessing and validation record, not a model input file. 
- 
-## 13. Record IDs and Dataset Consistency \
- 
-The `id` column is the unique identifier for each news record. It should be preserved when filtering, sampling, preprocessing, and preparing model outputs. 
- 
-If a smaller sample is used for experiments, sampling should be performed separately within the training, validation, and testing splits. Stratified sampling based on `2_way_label` is recommended where possible, and the chosen `random_state` should be recorded. 
- 
-For comparisons involving more than one model, records should be matched using `id`. Image-based datasets may contain fewer records because some text records do not have a validated or successfully downloaded image. Any evaluation comparing multiple approaches should clearly identify which records were included. 
- 
-## 14. Evaluation Metrics \
- 
-The project uses standard classification metrics to evaluate model performance: 
- 
-* **Accuracy:** The proportion of all predictions that are correct. 
-* **Precision:** The proportion of predicted positive cases that are correctly identified. 
-* **Recall:** The proportion of actual positive cases that are correctly identified. 
-* **F1-Score:** The harmonic mean of Precision and Recall. 
- 
-A **Confusion Matrix** can also be used to show correct and incorrect predictions for each class. ROC-AUC may be reported when class probabilities are available. 
- 
-For a fair comparison between the three approaches, metrics should be calculated on the same test records where possible. If different records are used, the evaluated sample sizes and this limitation should be clearly reported. 
- 
-## 15. GitHub and Dataset Hosting Notes \
- 
-Before uploading project files: 
- 
-* Check the size of each CSV file. 
-* Avoid uploading downloaded image collections or other large generated files unless the repository is intended to store them. 
-* GitHub blocks regular files larger than **100 MB** (and files larger than **25 MB** via web browser uploads). For large models and feature files, use Git LFS or Google Drive storage and provide external download links. 
-* Do not commit passwords, API keys, access tokens, or private information. 
-* Follow the Fakeddit dataset license and source terms before sharing or redistributing dataset files. 
- 
-The README should be kept in the repository root so that it is visible when the project is opened. 
 
- ## 16. Streamlit Frontend
+```
+
+Keep one central copy of `image_url_validation_cache.csv` in the project root. It is a preprocessing and validation record, not a model input file.
+
+## 14. Record IDs and Dataset Consistency
+
+The `id` column is the unique identifier for each news record. It should be preserved when filtering, sampling, preprocessing, and preparing model outputs.
+
+If a smaller sample is used for experiments, sampling should be performed separately within the training, validation, and testing splits. Stratified sampling based on `2_way_label` is recommended where possible, and the chosen `random_state` should be recorded.
+
+For comparisons involving more than one model, records should be matched using `id`. Image-based datasets may contain fewer records because some text records do not have a validated or successfully downloaded image. Any evaluation comparing multiple approaches should clearly identify which records were included.
+
+## 15. Evaluation Metrics
+
+The project uses standard classification metrics to evaluate model performance:
+
+* **Accuracy:** The proportion of all predictions that are correct.
+* **Precision:** The proportion of predicted positive cases that are correctly identified.
+* **Recall:** The proportion of actual positive cases that are correctly identified.
+* **F1-Score:** The harmonic mean of Precision and Recall.
+
+A **Confusion Matrix** can also be used to show correct and incorrect predictions for each class. ROC-AUC may be reported when class probabilities are available.
+
+For a fair comparison between the three approaches, metrics should be calculated on the same test records where possible. If different records are used, the evaluated sample sizes and this limitation should be clearly reported.
+
+## 16. GitHub and Dataset Hosting Notes
+
+Before uploading project files:
+
+* Check the size of each CSV file.
+* Avoid uploading downloaded image collections or other large generated files unless the repository is intended to store them.
+* GitHub blocks regular files larger than **100 MB** (and files larger than **25 MB** via web browser uploads). For large models and feature files, use Git LFS or Google Drive storage and provide external download links.
+* Do not commit passwords, API keys, access tokens, or private information.
+* Follow the Fakeddit dataset license and source terms before sharing or redistributing dataset files.
+
+The README should be kept in the repository root so that it is visible when the project is opened.
+
+## 17. Streamlit Frontend
 
 The `app/` folder contains the Streamlit user interface.
 
-- `app.py`: the interface (text input, image upload, result and confidence).
-- `predict.py`: the prediction function used by the interface.
+* `app.py`: the interface (text input, image upload, result and confidence).
+* `predict.py`: the prediction function used by the interface.
 
 Run it with:
 
-    cd app
-    pip install -r requirements.txt
-    python -m streamlit run app.py
-``` 
- 
+```bash
+cd app
+pip install -r requirements.txt
+python -m streamlit run app.py
+
+```
+
 ```
