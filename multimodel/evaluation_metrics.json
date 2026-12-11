@@ -1,0 +1,63 @@
+{
+  "framework": "TensorFlow/Keras",
+  "tensorflow_version": "2.21.0",
+  "keras_version": "3.15.1",
+  "executed_at_utc": "2026-12-11T22:46:37Z",
+  "matched_splits": {
+    "train": 45894,
+    "val": 6114,
+    "test": 6098
+  },
+  "results": [
+    {
+      "Model": "Original Text LSTM",
+      "Framework": "TensorFlow/Keras (Member 2 Saved)",
+      "Test_Samples": 6098,
+      "Accuracy": 0.8537225319776977,
+      "Precision": 0.8736654804270463,
+      "Recall": 0.8634232121922626,
+      "F1-Score": 0.8685141509433962,
+      "ROC-AUC": 0.9337287629225047
+    },
+    {
+      "Model": "Text-only MLP",
+      "Framework": "TensorFlow/Keras (2.21.0)",
+      "Test_Samples": 6098,
+      "Accuracy": 0.8586421777632011,
+      "Precision": 0.8756629345904537,
+      "Recall": 0.8710433763188745,
+      "F1-Score": 0.8733470467234793,
+      "ROC-AUC": 0.935650989586925
+    },
+    {
+      "Model": "Image-only MLP",
+      "Framework": "TensorFlow/Keras (2.21.0)",
+      "Test_Samples": 6098,
+      "Accuracy": 0.6502131846507051,
+      "Precision": 0.6432250839865622,
+      "Recall": 0.8417350527549824,
+      "F1-Score": 0.7292116287926875,
+      "ROC-AUC": 0.6804996643618642
+    },
+    {
+      "Model": "Early Fusion MLP",
+      "Framework": "TensorFlow/Keras (2.21.0)",
+      "Test_Samples": 6098,
+      "Accuracy": 0.8665136110200066,
+      "Precision": 0.8782760629004077,
+      "Recall": 0.8839390386869871,
+      "F1-Score": 0.8810984516505989,
+      "ROC-AUC": 0.9397636479020652
+    },
+    {
+      "Model": "Multimodal Gated Fusion",
+      "Framework": "TensorFlow/Keras (2.21.0)",
+      "Test_Samples": 6098,
+      "Accuracy": 0.8638897999344047,
+      "Precision": 0.8849135360763267,
+      "Recall": 0.8698710433763188,
+      "F1-Score": 0.8773278155483298,
+      "ROC-AUC": 0.9396257263794114
+    }
+  ]
+}
