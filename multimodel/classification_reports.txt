@@ -1,0 +1,71 @@
+TensorFlow 2.21.0 / Keras 3.15.1 | Executed UTC: 2026-12-11T22:46:37Z
+
+=== Original Text LSTM (n=6098) ===
+               precision    recall  f1-score   support
+
+Fake News (0)     0.8291    0.8414    0.8352      2686
+Real News (1)     0.8737    0.8634    0.8685      3412
+
+     accuracy                         0.8537      6098
+    macro avg     0.8514    0.8524    0.8518      6098
+ weighted avg     0.8540    0.8537    0.8538      6098
+
+Confusion Matrix:
+[[2260  426]
+ [ 466 2946]]
+
+=== Text-only MLP (n=6098) ===
+               precision    recall  f1-score   support
+
+Fake News (0)     0.8373    0.8429    0.8401      2686
+Real News (1)     0.8757    0.8710    0.8733      3412
+
+     accuracy                         0.8586      6098
+    macro avg     0.8565    0.8570    0.8567      6098
+ weighted avg     0.8588    0.8586    0.8587      6098
+
+Confusion Matrix:
+[[2264  422]
+ [ 440 2972]]
+
+=== Image-only MLP (n=6098) ===
+               precision    recall  f1-score   support
+
+Fake News (0)     0.6693    0.4069    0.5061      2686
+Real News (1)     0.6432    0.8417    0.7292      3412
+
+     accuracy                         0.6502      6098
+    macro avg     0.6563    0.6243    0.6177      6098
+ weighted avg     0.6547    0.6502    0.6310      6098
+
+Confusion Matrix:
+[[1093 1593]
+ [ 540 2872]]
+
+=== Early Fusion MLP (n=6098) ===
+               precision    recall  f1-score   support
+
+Fake News (0)     0.8514    0.8444    0.8479      2686
+Real News (1)     0.8783    0.8839    0.8811      3412
+
+     accuracy                         0.8665      6098
+    macro avg     0.8648    0.8642    0.8645      6098
+ weighted avg     0.8664    0.8665    0.8665      6098
+
+Confusion Matrix:
+[[2268  418]
+ [ 396 3016]]
+
+=== Multimodal Gated Fusion (n=6098) ===
+               precision    recall  f1-score   support
+
+Fake News (0)     0.8382    0.8563    0.8471      2686
+Real News (1)     0.8849    0.8699    0.8773      3412
+
+     accuracy                         0.8639      6098
+    macro avg     0.8616    0.8631    0.8622      6098
+ weighted avg     0.8643    0.8639    0.8640      6098
+
+Confusion Matrix:
+[[2300  386]
+ [ 444 2968]]
