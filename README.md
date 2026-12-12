@@ -491,53 +491,43 @@ The `legacy_pytorch_results/` subdirectory contains results from an earlier PyTo
 
 ## 12. Model Evaluation & Comparison
 
-This section presents the evaluation and comparison of the different models developed for fake news detection.
+This section evaluates and compares the fake news detection models using the test dataset.
 
-### Evaluation Metrics and Analysis
-
-The models were evaluated using the following metrics and methods:
-
+### Evaluation Metrics
+The models were evaluated using the following metrics:
 - Accuracy
 - Precision
 - Recall
 - F1-Score
-- Confusion Matrices
-- Class-wise Classification Report for Fake News and Real News
-- ROC Curves and ROC-AUC
-- Error Analysis of misclassified samples
+- ROC-AUC
 
-### Model Comparison
+Confusion matrices were also generated to analyze classification performance and identify errors between Fake News and Real News predictions.
 
-| Model                         | Accuracy   | F1-Score   | ROC-AUC    |
-| ----------------------------- | ---------- | ---------- | ---------- |
-| Original Text LSTM            | 85.37%     | 86.85%     | 93.37%     |
-| Text-Only MLP                 | 85.86%     | 87.33%     | 93.57%     |
-| Image-Only MLP                | 65.02%     | 72.92%     | 68.05%     |
-| Early Fusion MLP              | **86.65%** | **88.11%** | **93.98%** |
-| Multimodal Gated Fusion (GMU) | 86.39%     | 87.73%     | 93.96%     |
+### Models Evaluated
+- Original Text LSTM
+- Image-only MLP
+- Early Fusion MLP
+- Multimodal Gated Fusion
 
-The Early Fusion MLP achieved the highest overall Accuracy, F1-Score, and ROC-AUC among the compared models.
+**Evaluation Notes:**
+- The saved Text-only MLP model was verified to have the same architecture and weights as the Original Text LSTM. Therefore, it is not considered an independent model in the final comparison.
+- Image-only results are retained from the previous evaluation because the original test images were unavailable for rerunning inference.
 
-The Multimodal Gated Fusion model achieved a Fake News Recall of 85.63%.
+### Key Results
+- **Early Fusion MLP** achieved the best overall performance, with 86.65% accuracy, 88.11% F1-score, and 93.98% ROC-AUC.
+- **Multimodal Gated Fusion** achieved the highest Fake News Recall at 85.63%.
+- **Image-only MLP** showed weaker performance in detecting Fake News compared with the other evaluated models.
 
-### Generated Evaluation Files
-
-The evaluation results folder contains the following files:
-
-| File                                   | Description                                |
-| -------------------------------------- | ------------------------------------------ |
-| `evaluation_results.csv`               | Evaluation metrics for the compared models |
-| `confusion_matrices.npz`               | Saved confusion matrix arrays              |
-| `confusion_matrices_comparison.png`    | Confusion matrix comparison visualization  |
-| `model_comparison.png`                 | Model performance comparison visualization |
-| `class_recall_comparison.csv`          | Recall comparison by class                 |
-| `test_predictions.csv`                 | Test-set predictions                       |
-| `class_wise_classification_report.csv` | Class-wise Precision, Recall, and F1-Score |
-| `roc_curves_comparison.png`            | ROC curve comparison                       |
-| `error_analysis_summary.csv`           | Summary of prediction errors               |
-| `misclassified_sample_ids.csv`         | IDs of misclassified test samples          |
-
-The evaluation workflow is documented in `Model_Evaluation_&_Comparison.ipynb`.
+### Evaluation Files
+The `Member5_Evaluation_Results` folder contains:
+- `evaluation_metrics.csv` – Model evaluation metrics.
+- `evaluation_metrics.json` – Evaluation results in JSON format.
+- `classification_reports.txt` – Classification reports.
+- `confusion_matrices.npz` – Saved confusion matrix data.
+- `confusion_matrices_comparison.png` – Confusion matrix visualization.
+- `overall_metrics_comparison.png` – Overall model comparison chart.
+- `class_recall_comparison.csv` – Fake and Real class recall values.
+- `class_recall_comparison.png` – Class recall comparison chart.
 
 ## 13. Repository Structure
 
