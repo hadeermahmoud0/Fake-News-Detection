@@ -1,5 +1,12 @@
 # Fake News Detection Using Multimodal Deep Learning
 
+## Project Links
+
+- **Live Demo:** [Fake News Detection – Streamlit App](https://fake-news-detection-cdxuwq6umk8dzzz876ti6i.streamlit.app/)
+- **GitHub Repository:** [hadeermahmoud0/Fake-News-Detection](https://github.com/hadeermahmoud0/Fake-News-Detection)
+
+---
+
 ## 1. Project Overview
 
 This project aims to detect fake news using deep learning techniques by analyzing the information associated with each news item.
@@ -709,17 +716,49 @@ Before uploading project files:
 
 The README should be kept in the repository root so that it is visible when the project is opened.
 
-## 17. Streamlit Frontend
 
-The `app/` folder contains the Streamlit user interface.
 
-- `app.py`: the interface (text input, image upload, result and confidence).
-- `predict.py`: the prediction function used by the interface.
+### 17.1 Live Application
 
-Run it with:
+The project is deployed using Streamlit and can be accessed through the following link:
 
-```
+**[Open the Fake News Detection App](https://fake-news-detection-cdxuwq6umk8dzzz876ti6i.streamlit.app/)**
+
+The application provides an interface for submitting news content and viewing the model's prediction and confidence.
+
+### 17.2 How to Use the Application
+
+1. Open the [Streamlit application](https://fake-news-detection-cdxuwq6umk8dzzz876ti6i.streamlit.app/).
+2. Use the available input fields to provide the news text and/or upload an image, according to the options displayed in the application.
+3. Submit the input for prediction.
+4. Review the predicted class and the confidence value displayed by the application.
+
+The available inputs and prediction behavior depend on the options implemented in the deployed interface.
+
+### 17.3 Run the Application Locally
+
+Make sure Python is installed, then open a terminal in the project directory and run:
+
+```bash
 cd app
 pip install -r requirements.txt
 python -m streamlit run app.py
 ```
+
+After Streamlit starts, open the local URL printed in the terminal.
+
+### 17.4 Application Files
+
+| File | Description |
+|---|---|
+| `app.py` | Streamlit interface for entering news text, uploading an image, and displaying the prediction and confidence. |
+| `predict.py` | Prediction logic called by the application. |
+| `requirements.txt` | Python dependencies required to run the application. |
+
+---
+
+## 18. Project Links
+
+- **Live Demo:** [Fake News Detection – Streamlit App](https://fake-news-detection-cdxuwq6umk8dzzz876ti6i.streamlit.app/)
+- **Source Code:** [GitHub Repository](https://github.com/hadeermahmoud0/Fake-News-Detection)
+
