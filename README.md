@@ -491,44 +491,97 @@ The `legacy_pytorch_results/` subdirectory contains results from an earlier PyTo
 
 ## 12. Model Evaluation & Comparison
 
-This section evaluates and compares the fake news detection models using the test dataset.
+This section presents the evaluation and comparison of four trained deep learning models using the same matched test dataset.
 
-### Evaluation Metrics
-The models were evaluated using the following metrics:
-- Accuracy
-- Precision
-- Recall
-- F1-Score
-- ROC-AUC
+### 12.1 Test Data Validation
 
-Confusion matrices were also generated to analyze classification performance and identify errors between Fake News and Real News predictions.
+The evaluation was performed on a matched test set containing **6,098 news records**.
 
-### Models Evaluated
-- Original Text LSTM
-- Image-only MLP
-- Early Fusion MLP
-- Multimodal Gated Fusion
+The test dataset contains:
+- **2,686 Fake News records**
+- **3,412 Real News records**
 
-**Evaluation Notes:**
-- The saved Text-only MLP model was verified to have the same architecture and weights as the Original Text LSTM. Therefore, it is not considered an independent model in the final comparison.
-- Image-only results are retained from the previous evaluation because the original test images were unavailable for rerunning inference.
+Before evaluation, the test data was validated to ensure:
+- No duplicate test IDs.
+- Consistent label mapping: `0` for Fake News and `1` for Real News.
+- Correct alignment of image features using news record IDs.
+- Matching numbers of text features, image features, and labels.
 
-### Key Results
-- **Early Fusion MLP** achieved the best overall performance, with 86.65% accuracy, 88.11% F1-score, and 93.98% ROC-AUC.
-- **Multimodal Gated Fusion** achieved the highest Fake News Recall at 85.63%.
-- **Image-only MLP** showed weaker performance in detecting Fake News compared with the other evaluated models.
+The validation process completed successfully.
 
-### Evaluation Files
-The `Member5_Evaluation_Results` folder contains:
-- `evaluation_metrics.csv` – Model evaluation metrics.
-- `evaluation_metrics.json` – Evaluation results in JSON format.
-- `classification_reports.txt` – Classification reports.
-- `confusion_matrices.npz` – Saved confusion matrix data.
-- `confusion_matrices_comparison.png` – Confusion matrix visualization.
-- `overall_metrics_comparison.png` – Overall model comparison chart.
-- `class_recall_comparison.csv` – Fake and Real class recall values.
-- `class_recall_comparison.png` – Class recall comparison chart.
+### 12.2 Models Evaluated
 
+Four trained models were evaluated:
+
+1. **Original Text LSTM:** Uses tokenized news titles as input.
+2. **Image-only MLP:** Uses extracted 128-dimensional image feature vectors.
+3. **Early Fusion MLP:** Combines 128-dimensional text and image feature vectors.
+4. **Multimodal Gated Fusion:** Combines text and image features using a gating mechanism.
+
+### 12.3 Evaluation Metrics
+
+The models were evaluated using:
+
+- **Accuracy:** Measures the overall proportion of correct predictions.
+- **Precision:** Measures the proportion of predicted Real News records that are actually Real News.
+- **Recall:** Measures the proportion of actual Real News records correctly identified.
+- **F1-Score:** Combines Precision and Recall.
+- **ROC-AUC:** Measures the model's ability to distinguish between Fake News and Real News.
+
+The overall Precision, Recall, and F1-Score use Real News (`1`) as the positive class. Class-wise classification reports were also generated to evaluate both classes separately.
+
+### 12.4 Overall Model Comparison
+
+| Model | Accuracy | F1-Score | ROC-AUC |
+|---|---:|---:|---:|
+| Original Text LSTM | 85.37% | 86.85% | 93.37% |
+| Image-only MLP | 65.02% | 72.92% | 68.05% |
+| Early Fusion MLP | **86.65%** | **88.11%** | **93.98%** |
+| Multimodal Gated Fusion | 86.39% | 87.73% | 93.96% |
+
+### 12.5 Visual Evaluation
+
+Three visualizations were generated to support the model comparison:
+
+- **Overall Metrics Comparison:** Compares the five evaluation metrics across the four models.
+- **Confusion Matrices:** Shows correct and incorrect predictions for Fake News and Real News for each model.
+- **ROC Curves:** Compares the classification performance of the models at different decision thresholds.
+
+### 12.6 Error Analysis
+
+Error analysis was performed using the confusion matrix of each model.
+
+The following values were calculated:
+
+- **True Negative (TN):** Fake News correctly predicted as Fake News.
+- **False Positive (FP):** Fake News incorrectly predicted as Real News.
+- **False Negative (FN):** Real News incorrectly predicted as Fake News.
+- **True Positive (TP):** Real News correctly predicted as Real News.
+
+The total number of errors and error rate were also calculated for each model.
+
+### 12.7 Key Findings
+
+- **Early Fusion MLP** achieved the best overall performance, with the highest Accuracy (86.65%), F1-Score (88.11%), and ROC-AUC (93.98%).
+- **Multimodal Gated Fusion** achieved the second-best overall performance.
+- **Original Text LSTM** performed considerably better than the Image-only MLP.
+- **Image-only MLP** achieved the lowest overall performance among the four models.
+- Combining text and image features improved performance compared with using image features alone.
+
+Overall, Early Fusion MLP achieved the strongest results on the matched test dataset.
+
+### 12.8 Evaluation Files
+
+The evaluation process generated the following files inside the `Models Evaluation & Comparison/Results` directory:
+
+- `evaluation_metrics.csv` – Overall evaluation metrics for the four models.
+- `class_wise_classification_report.csv` – Precision, Recall, and F1-Score for each class.
+- `error_analysis_summary.csv` – Confusion matrix values, total errors, and error rates.
+- `model_comparison.png` – Overall performance comparison.
+- `confusion_matrices_comparison.png` – Confusion matrices for all four models.
+- `roc_curves_comparison.png` – ROC curves comparison.
+
+All essential evaluation files were also collected into `Evaluation_Comparison_Final.zip`.
 ## 13. Repository Structure
 
 ```
@@ -601,19 +654,19 @@ Fake-News-Detection/
 │       ├── test_predictions.csv
 │       └── training_curves.png and training_history.json
 │
+├
 ├── Models Evaluation & Comparison/
-│   ├── Model_Evaluation_&_Comparison.ipynb
-│   └── Evaluation&Comparison_Results.zip
-│       ├── confusion_matrices_comparison.png
-│       ├── evaluation_results.csv
-│       ├── confusion_matrices.npz
-│       ├── model_comparison.png
-│       ├── class_recall_comparison.csv
-│       ├── test_predictions.csv
+│   ├── Model_Evaluation_Comparison_Final.ipynb
+│   └── Results/
+│       ├── evaluation_metrics.csv
 │       ├── class_wise_classification_report.csv
-│       ├── roc_curves_comparison.png
 │       ├── error_analysis_summary.csv
-│       └── misclassified_sample_ids.csv
+│       ├── model_comparison.png
+│       ├── confusion_matrices_comparison.png
+│       └── roc_curves_comparison.png
+│
+├── Evaluation_Comparison_Final.zip
+
 ├── app/
 │   ├── app.py
 │   ├── predict.py
