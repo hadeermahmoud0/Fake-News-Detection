@@ -6,7 +6,7 @@ from tensorflow.keras.models import load_model
 from tensorflow.keras.preprocessing.text import tokenizer_from_json
 from tensorflow.keras.preprocessing.sequence import pad_sequences
 
-# الفولدرات في جذر المشروع (فوق app/)
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TEXT_DIR = os.path.join(ROOT, "text_model_outputs")
 IMG_DIR = os.path.join(ROOT, "image_model_outputs")
